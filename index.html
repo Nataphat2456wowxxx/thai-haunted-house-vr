@@ -14,7 +14,7 @@
       top: 15px;
       left: 15px;
       color: #f5e6c8;
-      background: rgba(10, 6, 6, 0.78);
+      background: rgba(10, 6, 6, 0.8);
       padding: 12px 18px;
       border-radius: 10px;
       border: 1px solid #6e2b2b;
@@ -22,7 +22,7 @@
       pointer-events: none;
       font-size: 14px;
       line-height: 1.6;
-      min-width: 240px;
+      min-width: 245px;
     }
     .bar-bg {
       width: 100%;
@@ -45,11 +45,10 @@
       min-height: 20px;
     }
 
-    /* หน้าจอ Start / Game Over / Win */
     .screen-overlay {
       position: fixed;
       inset: 0;
-      background: radial-gradient(circle, rgba(35, 5, 5, 0.92), rgba(5, 3, 5, 0.98));
+      background: radial-gradient(circle, rgba(35, 5, 5, 0.93), rgba(4, 2, 4, 0.98));
       color: #f2e5d5;
       display: flex;
       flex-direction: column;
@@ -63,10 +62,10 @@
       font-size: 2.4rem;
       color: #e03c3c;
       margin-bottom: 10px;
-      text-shadow: 0 0 18px rgba(255, 0, 0, 0.6);
+      text-shadow: 0 0 18px rgba(255, 0, 0, 0.65);
     }
     .screen-overlay p {
-      max-width: 560px;
+      max-width: 580px;
       line-height: 1.7;
       font-size: 1rem;
       color: #d6c8b8;
@@ -81,84 +80,203 @@
       border: 2px solid #d45252;
       border-radius: 8px;
       cursor: pointer;
-      box-shadow: 0 0 20px rgba(180, 20, 20, 0.5);
+      box-shadow: 0 0 22px rgba(180, 20, 20, 0.55);
     }
     .btn:hover { background: #b31d1d; }
     .hidden { display: none !important; }
   </style>
 
   <script>
-    // ==================== 1. สร้าง Texture สมจริงด้วย Canvas ====================
+    // ==================== 1. สร้าง Texture & BumpMap สมจริง ====================
     const texCache = {};
-    function getProceduralTexture(type, rx = 1, ry = 1) {
-      const key = `${type}_${rx}_${ry}`;
-      if (texCache[key]) return texCache[key];
-
+    function makeCanvasTex(key, size, drawFn, rx = 1, ry = 1) {
+      const fullKey = `${key}_${rx}_${ry}`;
+      if (texCache[fullKey]) return texCache[fullKey];
       const canvas = document.createElement('canvas');
-      canvas.width = 256;
-      canvas.height = 256;
+      canvas.width = size;
+      canvas.height = size;
       const ctx = canvas.getContext('2d');
-
-      if (type === 'wood') {
-        ctx.fillStyle = '#332014';
-        ctx.fillRect(0, 0, 256, 256);
-        for (let y = 0; y < 256; y += 32) {
-          ctx.fillStyle = `rgb(${40 + Math.random()*18}, ${24 + Math.random()*12}, ${14 + Math.random()*8})`;
-          ctx.fillRect(0, y, 256, 30);
-          ctx.fillStyle = '#140b06';
-          ctx.fillRect(0, y + 30, 256, 2);
-          for (let i = 0; i < 40; i++) {
-            ctx.fillStyle = 'rgba(0,0,0,0.18)';
-            ctx.fillRect(Math.random() * 256, y + Math.random() * 28, 12 + Math.random() * 40, 1.5);
-          }
-        }
-        // คราบความชื้น/ตะไคร่
-        for (let i = 0; i < 10; i++) {
-          ctx.fillStyle = 'rgba(20, 32, 14, 0.25)';
-          ctx.beginPath();
-          ctx.arc(Math.random()*256, Math.random()*256, 15 + Math.random()*30, 0, Math.PI*2);
-          ctx.fill();
-        }
-      } else if (type === 'ground') {
-        ctx.fillStyle = '#141a10';
-        ctx.fillRect(0, 0, 256, 256);
-        for (let i = 0; i < 1200; i++) {
-          ctx.fillStyle = Math.random() > 0.5 ? 'rgba(38, 48, 24, 0.4)' : 'rgba(12, 10, 8, 0.5)';
-          ctx.fillRect(Math.random() * 256, Math.random() * 256, 3, 3);
-        }
-      } else if (type === 'flesh') {
-        ctx.fillStyle = '#9e8d80';
-        ctx.fillRect(0, 0, 256, 256);
-        for (let i = 0; i < 30; i++) {
-          ctx.fillStyle = Math.random() > 0.4 ? 'rgba(60, 15, 15, 0.35)' : 'rgba(40, 45, 35, 0.3)';
-          ctx.beginPath();
-          ctx.arc(Math.random()*256, Math.random()*256, 8 + Math.random()*25, 0, Math.PI*2);
-          ctx.fill();
-        }
-      } else if (type === 'rot') {
-        ctx.fillStyle = '#2b2424';
-        ctx.fillRect(0, 0, 256, 256);
-        for (let i = 0; i < 50; i++) {
-          ctx.fillStyle = 'rgba(80, 10, 10, 0.3)';
-          ctx.fillRect(Math.random()*256, Math.random()*256, 6, 25);
-        }
-      }
-
+      drawFn(ctx, size);
       const tex = new THREE.CanvasTexture(canvas);
       tex.wrapS = THREE.RepeatWrapping;
       tex.wrapT = THREE.RepeatWrapping;
       tex.repeat.set(rx, ry);
       if (THREE.SRGBColorSpace) tex.colorSpace = THREE.SRGBColorSpace;
-      texCache[key] = tex;
+      texCache[fullKey] = tex;
       return tex;
     }
 
+    function getProceduralTexture(type, rx = 1, ry = 1) {
+      if (type === 'wood') {
+        return makeCanvasTex('wood', 256, (ctx, s) => {
+          ctx.fillStyle = '#332014';
+          ctx.fillRect(0, 0, s, s);
+          for (let y = 0; y < s; y += 32) {
+            ctx.fillStyle = `rgb(${38 + Math.random()*18}, ${22 + Math.random()*12}, ${12 + Math.random()*8})`;
+            ctx.fillRect(0, y, s, 30);
+            ctx.fillStyle = '#120a05';
+            ctx.fillRect(0, y + 30, s, 2);
+            for (let i = 0; i < 40; i++) {
+              ctx.fillStyle = 'rgba(0,0,0,0.2)';
+              ctx.fillRect(Math.random()*s, y + Math.random()*28, 12 + Math.random()*40, 1.5);
+            }
+          }
+          for (let i = 0; i < 12; i++) {
+            ctx.fillStyle = 'rgba(18, 28, 12, 0.25)';
+            ctx.beginPath();
+            ctx.arc(Math.random()*s, Math.random()*s, 14 + Math.random()*28, 0, Math.PI*2);
+            ctx.fill();
+          }
+        }, rx, ry);
+      }
+      if (type === 'ground') {
+        return makeCanvasTex('ground', 256, (ctx, s) => {
+          ctx.fillStyle = '#141a10';
+          ctx.fillRect(0, 0, s, s);
+          for (let i = 0; i < 1400; i++) {
+            ctx.fillStyle = Math.random() > 0.5 ? 'rgba(38, 48, 24, 0.4)' : 'rgba(10, 8, 6, 0.55)';
+            ctx.fillRect(Math.random()*s, Math.random()*s, 3, 3);
+          }
+        }, rx, ry);
+      }
+      if (type === 'rot_bump') {
+        return makeCanvasTex('rot_bump', 256, (ctx, s) => {
+          ctx.fillStyle = '#808080';
+          ctx.fillRect(0, 0, s, s);
+          for (let i = 0; i < 400; i++) {
+            const v = Math.floor(Math.random() * 255);
+            ctx.fillStyle = `rgb(${v},${v},${v})`;
+            ctx.fillRect(Math.random()*s, Math.random()*s, 2 + Math.random()*6, 6 + Math.random()*24);
+          }
+        }, rx, ry);
+      }
+      if (type === 'krasue_face') {
+        return makeCanvasTex('krasue_face', 512, (ctx, s) => {
+          // ผิวซีดอมเทาเน่า
+          ctx.fillStyle = '#8f8479';
+          ctx.fillRect(0, 0, s, s);
+          // รอยช้ำและเส้นเลือด
+          for (let i = 0; i < 45; i++) {
+            ctx.fillStyle = Math.random() > 0.5 ? 'rgba(45, 25, 35, 0.22)' : 'rgba(75, 10, 10, 0.2)';
+            ctx.beginPath();
+            ctx.arc(Math.random()*s, Math.random()*s, 10 + Math.random()*35, 0, Math.PI*2);
+            ctx.fill();
+          }
+          ctx.strokeStyle = 'rgba(70, 8, 12, 0.45)';
+          ctx.lineWidth = 1.5;
+          for (let i = 0; i < 25; i++) {
+            ctx.beginPath();
+            let vx = 180 + Math.random()*152, vy = 120 + Math.random()*240;
+            ctx.moveTo(vx, vy);
+            for (let k = 0; k < 4; k++) {
+              vx += (Math.random()-0.5)*28; vy += (Math.random()-0.5)*28;
+              ctx.lineTo(vx, vy);
+            }
+            ctx.stroke();
+          }
+          // เบ้าตาดำคล้ำ (ตรงกลางแคนวาส u=0.5 คือ x=256)
+          [220, 292].forEach((ex) => {
+            const grad = ctx.createRadialGradient(ex, 232, 4, ex, 232, 28);
+            grad.addColorStop(0, 'rgba(5, 0, 0, 0.95)');
+            grad.addColorStop(0.5, 'rgba(35, 5, 10, 0.75)');
+            grad.addColorStop(1, 'rgba(60, 20, 20, 0)');
+            ctx.fillStyle = grad;
+            ctx.beginPath(); ctx.arc(ex, 232, 28, 0, Math.PI*2); ctx.fill();
+          });
+          // โพรงจมูกดำ
+          ctx.fillStyle = '#1a0606';
+          ctx.beginPath(); ctx.ellipse(251, 272, 4, 7, 0.2, 0, Math.PI*2); ctx.fill();
+          ctx.beginPath(); ctx.ellipse(261, 272, 4, 7, -0.2, 0, Math.PI*2); ctx.fill();
+          // ปากอ้าเปื้อนเลือด
+          const mGrad = ctx.createRadialGradient(256, 332, 8, 256, 332, 48);
+          mGrad.addColorStop(0, 'rgba(15, 0, 0, 0.98)');
+          mGrad.addColorStop(0.55, 'rgba(105, 5, 5, 0.85)');
+          mGrad.addColorStop(1, 'rgba(100, 0, 0, 0)');
+          ctx.fillStyle = mGrad;
+          ctx.beginPath(); ctx.ellipse(256, 332, 34, 48, 0, 0, Math.PI*2); ctx.fill();
+        });
+      }
+      if (type === 'nangram_face') {
+        return makeCanvasTex('nangram_face', 512, (ctx, s) => {
+          ctx.fillStyle = '#d4cec6'; // หน้าขาวผีละคร
+          ctx.fillRect(0, 0, s, s);
+          // รอยแตกร้าวบนหน้า
+          ctx.strokeStyle = 'rgba(25, 20, 20, 0.65)';
+          ctx.lineWidth = 1.6;
+          for (let i = 0; i < 32; i++) {
+            ctx.beginPath();
+            let cx = 140 + Math.random()*232, cy = 120 + Math.random()*280;
+            ctx.moveTo(cx, cy);
+            for (let k = 0; k < 5; k++) {
+              cx += (Math.random()-0.5)*34; cy += (Math.random()-0.2)*30;
+              ctx.lineTo(cx, cy);
+            }
+            ctx.stroke();
+          }
+          // คิ้วโก่งดำ + เบ้าตา + น้ำตาเลือด
+          ctx.strokeStyle = '#111'; ctx.lineWidth = 4;
+          ctx.beginPath(); ctx.arc(222, 215, 20, Math.PI*1.1, Math.PI*1.9); ctx.stroke();
+          ctx.beginPath(); ctx.arc(290, 215, 20, Math.PI*1.1, Math.PI*1.9); ctx.stroke();
+          [222, 290].forEach((ex) => {
+            ctx.fillStyle = '#070303';
+            ctx.beginPath(); ctx.ellipse(ex, 234, 15, 11, 0, 0, Math.PI*2); ctx.fill();
+            // น้ำตาเลือดไหลยาว
+            ctx.fillStyle = 'rgba(115, 0, 0, 0.85)';
+            ctx.fillRect(ex - 4, 240, 8, 85);
+            ctx.fillRect(ex - 2, 242, 4, 115);
+          });
+          // ปากแสยะยิ้มกว้างสีเลือด
+          ctx.strokeStyle = '#6e0000';
+          ctx.lineWidth = 9;
+          ctx.beginPath();
+          ctx.arc(256, 295, 38, 0.25, Math.PI - 0.25);
+          ctx.stroke();
+          ctx.strokeStyle = '#140000';
+          ctx.lineWidth = 4;
+          ctx.beginPath();
+          ctx.arc(256, 295, 38, 0.3, Math.PI - 0.3);
+          ctx.stroke();
+        });
+      }
+      if (type === 'thai_cloth') {
+        return makeCanvasTex('thai_cloth', 256, (ctx, s) => {
+          ctx.fillStyle = '#33060a';
+          ctx.fillRect(0, 0, s, s);
+          ctx.strokeStyle = 'rgba(165, 130, 45, 0.42)';
+          ctx.lineWidth = 2;
+          for (let y = 0; y < s; y += 32) {
+            for (let x = 0; x < s; x += 32) {
+              ctx.beginPath();
+              ctx.moveTo(x + 16, y + 2);
+              ctx.lineTo(x + 30, y + 16);
+              ctx.lineTo(x + 16, y + 30);
+              ctx.lineTo(x + 2, y + 16);
+              ctx.closePath();
+              ctx.stroke();
+            }
+          }
+          // คราบเลือดเก่าบนผ้า
+          for (let i = 0; i < 12; i++) {
+            ctx.fillStyle = 'rgba(55, 0, 0, 0.45)';
+            ctx.beginPath();
+            ctx.arc(Math.random()*s, Math.random()*s, 10 + Math.random()*25, 0, Math.PI*2);
+            ctx.fill();
+          }
+        }, rx, ry);
+      }
+      // pret_skin
+      return makeCanvasTex('pret_skin', 256, (ctx, s) => {
+        ctx.fillStyle = '#2d2624';
+        ctx.fillRect(0, 0, s, s);
+        for (let i = 0; i < 90; i++) {
+          ctx.fillStyle = Math.random() > 0.4 ? 'rgba(15, 10, 10, 0.45)' : 'rgba(80, 12, 12, 0.25)';
+          ctx.fillRect(Math.random()*s, Math.random()*s, 3 + Math.random()*8, 12 + Math.random()*40);
+        }
+      }, rx, ry);
+    }
+
     AFRAME.registerComponent('proc-mat', {
-      schema: {
-        type: { type: 'string', default: 'wood' },
-        rx: { type: 'number', default: 1 },
-        ry: { type: 'number', default: 1 }
-      },
+      schema: { type: { type: 'string', default: 'wood' }, rx: { type: 'number', default: 1 }, ry: { type: 'number', default: 1 } },
       init: function () {
         const apply = () => {
           const mesh = this.el.getObject3D('mesh');
@@ -171,10 +289,422 @@
       }
     });
 
-    // ==================== 2. ระบบเสียงสยองขวัญ (Web Audio API) ====================
+    // Helper: ปั้นรูปหน้าให้แก้มตอบ เบ้าตาลึก กรามยาว
+    function sculptSkullHead(geo, jawDrop = 0.05) {
+      geo.rotateY(-Math.PI / 2); // หมุนให้ตรงกลางรูปภาพ (u=0.5) หันออก +Z พอดี
+      const pos = geo.attributes.position;
+      for (let i = 0; i < pos.count; i++) {
+        let x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
+        // ยืดกะโหลกแนวตั้ง + กรามด้านล่างแคบลง
+        y *= 1.18;
+        if (y < -0.02) {
+          x *= 0.78;
+          y -= jawDrop * (-y / 0.25);
+        }
+        // ยุบแก้มตอบสองข้าง
+        if (z > 0.04 && y < 0.02 && y > -0.15 && Math.abs(x) > 0.07) {
+          x *= 0.84;
+          z *= 0.90;
+        }
+        // ยุบเบ้าตาให้ลึกโบ๋ (+Z)
+        const dLeft = Math.hypot(x + 0.075, y - 0.035);
+        const dRight = Math.hypot(x - 0.075, y - 0.035);
+        if (z > 0.10 && (dLeft < 0.055 || dRight < 0.055)) {
+          z -= 0.045;
+        }
+        pos.setXYZ(i, x, y, z);
+      }
+      geo.computeVertexNormals();
+      return geo;
+    }
+
+    // ==================== 2. ปั้นโมเดลผีไทย 3 ตนแบบสมจริง (Three.js) ====================
+
+    // (1) ผีกระสือสมจริง
+    AFRAME.registerComponent('krasue-mesh', {
+      init: function () {
+        const root = new THREE.Group();
+        const bump = getProceduralTexture('rot_bump', 2, 2);
+
+        // หัวปั้นละเอียด
+        const headGeo = sculptSkullHead(new THREE.SphereGeometry(0.24, 32, 32), 0.045);
+        const headMat = new THREE.MeshStandardMaterial({
+          map: getProceduralTexture('krasue_face'),
+          bumpMap: bump,
+          bumpScale: 0.015,
+          roughness: 0.55
+        });
+        this.headGroup = new THREE.Group();
+        const headMesh = new THREE.Mesh(headGeo, headMat);
+        this.headGroup.add(headMesh);
+
+        // ลูกตากลมมันวาว + รูม่านตาแดง
+        const eyeMat = new THREE.MeshStandardMaterial({ color: 0xd8c8b8, roughness: 0.1, metalness: 0.1 });
+        const pupilMat = new THREE.MeshStandardMaterial({ color: 0xff0000, emissive: 0xcc0000, emissiveIntensity: 1.5 });
+        [-0.072, 0.072].forEach((ex) => {
+          const eye = new THREE.Mesh(new THREE.SphereGeometry(0.028, 16, 16), eyeMat);
+          eye.position.set(ex, 0.035, 0.19);
+          const pupil = new THREE.Mesh(new THREE.SphereGeometry(0.011, 12, 12), pupilMat);
+          pupil.position.set(ex, 0.035, 0.214);
+          this.headGroup.add(eye, pupil);
+        });
+
+        // เขี้ยวและฟันในปากอ้า
+        const toothMat = new THREE.MeshStandardMaterial({ color: 0xc9b995, roughness: 0.3 });
+        for (let t = -3; t <= 3; t++) {
+          const tooth = new THREE.Mesh(new THREE.ConeGeometry(0.008, 0.028, 6), toothMat);
+          tooth.position.set(t * 0.016, -0.095, 0.21 - Math.abs(t)*0.004);
+          tooth.rotation.x = Math.PI;
+          this.headGroup.add(tooth);
+        }
+
+        // ผมสยายพันยุ่งเหยิง (TubeGeometry 22 เส้น)
+        const hairMat = new THREE.MeshStandardMaterial({ color: 0x090808, roughness: 0.85 });
+        const scalp = new THREE.Mesh(new THREE.SphereGeometry(0.245, 20, 20, 0, Math.PI*2, 0, Math.PI*0.62), hairMat);
+        scalp.position.set(0, 0.03, -0.02);
+        scalp.rotation.x = -0.3;
+        this.headGroup.add(scalp);
+
+        this.hairStrands = [];
+        for (let i = 0; i < 22; i++) {
+          const ang = Math.PI * 0.22 + (i / 21) * Math.PI * 1.56;
+          const sx = Math.cos(ang) * 0.21;
+          const sz = Math.sin(ang) * 0.21;
+          const len = 0.45 + Math.random() * 0.45;
+          const curve = new THREE.CatmullRomCurve3([
+            new THREE.Vector3(sx, 0.10, sz),
+            new THREE.Vector3(sx * 1.25, -0.15, sz * 1.15),
+            new THREE.Vector3(sx * 1.1 + (Math.random()-0.5)*0.12, -len * 0.65, sz * 1.1 + (Math.random()-0.5)*0.1),
+            new THREE.Vector3(sx * 0.95 + (Math.random()-0.5)*0.18, -len, sz * 0.95 + (Math.random()-0.5)*0.15)
+          ]);
+          const strand = new THREE.Mesh(new THREE.TubeGeometry(curve, 12, 0.012 + Math.random()*0.008, 6, false), hairMat);
+          this.headGroup.add(strand);
+          this.hairStrands.push(strand);
+        }
+
+        // ขั้วคอขาดเปื้อนเลือด
+        const stumpMat = new THREE.MeshStandardMaterial({ color: 0x550505, roughness: 0.2 });
+        const stump = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.05, 0.16, 12), stumpMat);
+        stump.position.set(0, -0.27, -0.02);
+        this.headGroup.add(stump);
+        root.add(this.headGroup);
+
+        // หัวใจ ปอด และพวงไส้เปียกมันวาวเรืองแสง
+        this.organsGroup = new THREE.Group();
+        const heartMat = new THREE.MeshStandardMaterial({
+          color: 0x7a0707, emissive: 0x380202, roughness: 0.15, bumpMap: bump, bumpScale: 0.02
+        });
+        this.heart = new THREE.Mesh(new THREE.SphereGeometry(0.105, 16, 16), heartMat);
+        this.heart.scale.set(0.9, 1.3, 0.85);
+        this.heart.position.set(0.02, -0.45, 0.04);
+        this.organsGroup.add(this.heart);
+
+        const lungMat = new THREE.MeshStandardMaterial({ color: 0x4f1116, emissive: 0x220408, roughness: 0.2 });
+        [-0.085, 0.085].forEach((lx) => {
+          const lung = new THREE.Mesh(new THREE.SphereGeometry(0.075, 12, 12), lungMat);
+          lung.scale.set(0.85, 1.4, 0.75);
+          lung.position.set(lx, -0.43, -0.02);
+          this.organsGroup.add(lung);
+        });
+
+        // ลำไส้ขดเป็นเกลียว 6 เส้น
+        for (let i = 0; i < 6; i++) {
+          const isGreen = i % 2 === 0;
+          const gutMat = new THREE.MeshStandardMaterial({
+            color: isGreen ? 0x1c752b : 0x6b0b0b,
+            emissive: isGreen ? 0x18a33a : 0x520505,
+            emissiveIntensity: 0.85,
+            roughness: 0.12
+          });
+          const ox = (Math.random() - 0.5) * 0.14;
+          const oz = (Math.random() - 0.5) * 0.12;
+          const gCurve = new THREE.CatmullRomCurve3([
+            new THREE.Vector3(ox, -0.48, oz),
+            new THREE.Vector3(ox + (Math.random()-0.5)*0.16, -0.70, oz + (Math.random()-0.5)*0.16),
+            new THREE.Vector3(ox + (Math.random()-0.5)*0.18, -0.95, oz + (Math.random()-0.5)*0.18),
+            new THREE.Vector3(ox + (Math.random()-0.5)*0.12, -1.18 - Math.random()*0.2, oz + (Math.random()-0.5)*0.12)
+          ]);
+          const gut = new THREE.Mesh(new THREE.TubeGeometry(gCurve, 18, 0.02 + Math.random()*0.012, 8, false), gutMat);
+          this.organsGroup.add(gut);
+        }
+        root.add(this.organsGroup);
+
+        this.el.setObject3D('ghost-mesh', root);
+      },
+      tick: function (time) {
+        if (!this.headGroup || !this.heart) return;
+        // หัวกระตุกหลอนๆ + หัวใจเต้นตุบๆ
+        this.headGroup.rotation.z = Math.sin(time * 0.006) * 0.14 + (Math.random() > 0.96 ? (Math.random()-0.5)*0.25 : 0);
+        this.headGroup.rotation.x = Math.sin(time * 0.004) * 0.08;
+        const beat = 1 + Math.pow(Math.sin(time * 0.008), 4) * 0.18;
+        this.heart.scale.set(0.9 * beat, 1.3 * beat, 0.85 * beat);
+        this.organsGroup.rotation.z = Math.sin(time * 0.003) * 0.08;
+      }
+    });
+
+    // (2) ผีนางรำสมจริง (ชฎา LatheGeometry + สไบ + นิ้วมือ 5 นิ้วพร้อมเล็บฟ้อน)
+    AFRAME.registerComponent('nangram-mesh', {
+      init: function () {
+        const root = new THREE.Group();
+        const bump = getProceduralTexture('rot_bump', 2, 2);
+        const clothTex = getProceduralTexture('thai_cloth', 2, 2);
+        const skinMat = new THREE.MeshStandardMaterial({ color: 0xc9c2b8, bumpMap: bump, bumpScale: 0.01, roughness: 0.65 });
+        const clothMat = new THREE.MeshStandardMaterial({ map: clothTex, roughness: 0.8 });
+        const goldMat = new THREE.MeshStandardMaterial({ color: 0x8f7122, metalness: 0.72, roughness: 0.35 });
+
+        // ผ้าซิ่น (LatheGeometry ทรงสอบไทย)
+        const skirtPts = [
+          new THREE.Vector2(0.16, 0.04), new THREE.Vector2(0.18, 0.45),
+          new THREE.Vector2(0.21, 0.88), new THREE.Vector2(0.15, 1.02)
+        ];
+        const skirt = new THREE.Mesh(new THREE.LatheGeometry(skirtPts, 20), clothMat);
+        root.add(skirt);
+
+        // ลำตัว + ผ้าสไบเฉียง
+        const torsoPts = [
+          new THREE.Vector2(0.14, 1.0), new THREE.Vector2(0.125, 1.18),
+          new THREE.Vector2(0.16, 1.38), new THREE.Vector2(0.11, 1.50)
+        ];
+        const torso = new THREE.Mesh(new THREE.LatheGeometry(torsoPts, 18), skinMat);
+        root.add(torso);
+
+        const sabai = new THREE.Mesh(new THREE.CylinderGeometry(0.165, 0.145, 0.44, 16), new THREE.MeshStandardMaterial({
+          map: getProceduralTexture('thai_cloth', 1, 1), color: 0x99792a, roughness: 0.6
+        }));
+        sabai.position.set(0, 1.28, 0.01);
+        sabai.rotation.z = 0.25;
+        root.add(sabai);
+
+        // คอยาว + หัวเอียงหัก
+        const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.055, 0.16, 12), skinMat);
+        neck.position.set(0, 1.55, 0);
+        root.add(neck);
+
+        this.headGroup = new THREE.Group();
+        this.headGroup.position.set(0, 1.72, 0.01);
+        this.headGroup.rotation.z = 0.28; // คอหักเอียงหลอน
+
+        const headGeo = sculptSkullHead(new THREE.SphereGeometry(0.16, 28, 28), 0.025);
+        const headMat = new THREE.MeshStandardMaterial({
+          map: getProceduralTexture('nangram_face'),
+          bumpMap: bump,
+          bumpScale: 0.012,
+          roughness: 0.5
+        });
+        this.headGroup.add(new THREE.Mesh(headGeo, headMat));
+
+        // ตาขาวขุ่น + รูม่านตาแดงเรืองแสงในเบ้าดำ
+        [-0.05, 0.05].forEach((ex) => {
+          const pupil = new THREE.Mesh(
+            new THREE.SphereGeometry(0.01, 10, 10),
+            new THREE.MeshStandardMaterial({ color: 0xff2222, emissive: 0xaa0000, emissiveIntensity: 1.4 })
+          );
+          pupil.position.set(ex, 0.02, 0.148);
+          this.headGroup.add(pupil);
+        });
+
+        // ผมดำยาวด้านหลัง
+        const hairBack = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.19, 0.55, 14), new THREE.MeshStandardMaterial({ color: 0x0a0909, roughness: 0.9 }));
+        hairBack.position.set(0, -0.18, -0.06);
+        this.headGroup.add(hairBack);
+
+        // ชฎาไทยหลายชั้น (LatheGeometry)
+        const chadaPts = [
+          new THREE.Vector2(0.155, 0.09), new THREE.Vector2(0.165, 0.13),
+          new THREE.Vector2(0.13, 0.16),  new THREE.Vector2(0.14, 0.21),
+          new THREE.Vector2(0.10, 0.25),  new THREE.Vector2(0.11, 0.30),
+          new THREE.Vector2(0.065, 0.38), new THREE.Vector2(0.035, 0.50),
+          new THREE.Vector2(0.012, 0.68), new THREE.Vector2(0.002, 0.78)
+        ];
+        const chada = new THREE.Mesh(new THREE.LatheGeometry(chadaPts, 20), goldMat);
+        this.headGroup.add(chada);
+        root.add(this.headGroup);
+
+        // แขน 2 ข้าง + นิ้วมือ 5 นิ้ว + เล็บฟ้อนยาว
+        this.arms = [];
+        const nailMat = new THREE.MeshStandardMaterial({ color: 0xa68938, metalness: 0.5, roughness: 0.35 });
+        [-1, 1].forEach((side) => {
+          const armRoot = new THREE.Group();
+          armRoot.position.set(side * 0.17, 1.42, 0.02);
+
+          const upperArm = new THREE.Mesh(new THREE.CylinderGeometry(0.034, 0.028, 0.32, 10), skinMat);
+          upperArm.position.set(side * 0.14, -0.04, 0.02);
+          upperArm.rotation.z = side * 1.25;
+          armRoot.add(upperArm);
+
+          const foreArm = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.02, 0.32, 10), skinMat);
+          foreArm.position.set(side * 0.29, 0.11, 0.07);
+          foreArm.rotation.z = side * -0.25;
+          foreArm.rotation.x = -0.2;
+          armRoot.add(foreArm);
+
+          // ฝ่ามือ + นิ้วแอ่น + เล็บฟ้อนโค้งยาว 4 เล็บ
+          const hand = new THREE.Group();
+          hand.position.set(side * 0.32, 0.27, 0.10);
+          const palm = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.07, 0.02), skinMat);
+          hand.add(palm);
+
+          for (let f = 0; f < 4; f++) {
+            const fx = (f - 1.5) * 0.014;
+            const nailCurve = new THREE.CatmullRomCurve3([
+              new THREE.Vector3(fx, 0.035, 0),
+              new THREE.Vector3(fx, 0.09, -0.025),
+              new THREE.Vector3(fx, 0.17, -0.065)
+            ]);
+            const nail = new THREE.Mesh(new THREE.TubeGeometry(nailCurve, 8, 0.004, 5, false), nailMat);
+            hand.add(nail);
+          }
+          armRoot.add(hand);
+          root.add(armRoot);
+          this.arms.push(armRoot);
+        });
+
+        this.el.setObject3D('ghost-mesh', root);
+      },
+      tick: function (time) {
+        if (!this.arms || this.arms.length < 2) return;
+        this.arms[0].rotation.z = Math.sin(time * 0.0022) * 0.12;
+        this.arms[1].rotation.z = -Math.sin(time * 0.0022) * 0.12;
+        this.headGroup.rotation.z = 0.28 + Math.sin(time * 0.003) * 0.06;
+      }
+    });
+
+    // (3) ผีเปรตสมจริง (สูง 7.8 เมตร! กระดูกสันหลังคด ซี่โครง 12 ซี่ กรงเล็บยาว ปากเท่ารูเข็ม)
+    AFRAME.registerComponent('pret-mesh', {
+      init: function () {
+        const root = new THREE.Group();
+        const bump = getProceduralTexture('rot_bump', 3, 3);
+        const skinMat = new THREE.MeshStandardMaterial({
+          map: getProceduralTexture('pret_skin', 2, 3),
+          bumpMap: bump,
+          bumpScale: 0.03,
+          roughness: 0.85
+        });
+        const boneMat = new THREE.MeshStandardMaterial({ color: 0x7d7263, bumpMap: bump, bumpScale: 0.015, roughness: 0.7 });
+        const clawMat = new THREE.MeshStandardMaterial({ color: 0x120c0c, roughness: 0.4 });
+
+        // ขายาวเก้งก้างหักข้อเข่า
+        [-0.26, 0.26].forEach((lx) => {
+          const legCurve = new THREE.CatmullRomCurve3([
+            new THREE.Vector3(lx, 0, 0),
+            new THREE.Vector3(lx * 1.05, 1.9, 0.16),
+            new THREE.Vector3(lx * 0.9, 3.85, -0.05)
+          ]);
+          const leg = new THREE.Mesh(new THREE.TubeGeometry(legCurve, 18, 0.085, 10, false), skinMat);
+          root.add(leg);
+          const knee = new THREE.Mesh(new THREE.SphereGeometry(0.12, 10, 10), boneMat);
+          knee.position.set(lx * 1.05, 1.9, 0.16);
+          root.add(knee);
+        });
+
+        // เชิงกราน + กระดูกสันหลังคดงอโน้มตัวไปข้างหน้า
+        const pelvis = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.22, 0.35, 12), skinMat);
+        pelvis.position.set(0, 3.85, -0.02);
+        root.add(pelvis);
+
+        const spineCurve = new THREE.CatmullRomCurve3([
+          new THREE.Vector3(0, 3.85, -0.02),
+          new THREE.Vector3(0, 4.9, -0.15),
+          new THREE.Vector3(0, 5.95, 0.08),
+          new THREE.Vector3(0, 6.65, 0.45)
+        ]);
+        const torso = new THREE.Mesh(new THREE.TubeGeometry(spineCurve, 24, 0.16, 12, false), skinMat);
+        root.add(torso);
+
+        // ซี่โครง 6 คู่ (12 ซี่) โผล่รอบหน้าอกที่หดซูบ
+        this.ribGroup = new THREE.Group();
+        for (let r = 0; r < 6; r++) {
+          const ry = 5.15 + r * 0.16;
+          const rz = -0.08 + r * 0.035;
+          const rad = 0.22 + Math.sin((r / 5) * Math.PI) * 0.09;
+          [-1, 1].forEach((side) => {
+            const ribCurve = new THREE.CatmullRomCurve3([
+              new THREE.Vector3(0, ry, rz - 0.12),
+              new THREE.Vector3(side * rad, ry - 0.04, rz + 0.04),
+              new THREE.Vector3(side * 0.04, ry - 0.1, rz + rad * 0.78)
+            ]);
+            const rib = new THREE.Mesh(new THREE.TubeGeometry(ribCurve, 10, 0.022, 6, false), boneMat);
+            this.ribGroup.add(rib);
+          });
+        }
+        root.add(this.ribGroup);
+
+        // หัวกะโหลกยืดยาวโน้มลงมามอง + ปากเท่ารูเข็ม + คราบเลือดย้อย
+        this.headGroup = new THREE.Group();
+        this.headGroup.position.set(0, 6.82, 0.56);
+        this.headGroup.rotation.x = 0.35; // ก้มมองผู้เล่น
+
+        const headGeo = sculptSkullHead(new THREE.SphereGeometry(0.28, 28, 28), 0.11);
+        const headMat = new THREE.MeshStandardMaterial({
+          map: getProceduralTexture('pret_skin'),
+          bumpMap: bump,
+          bumpScale: 0.025,
+          roughness: 0.8
+        });
+        this.headGroup.add(new THREE.Mesh(headGeo, headMat));
+
+        // ตาแดงเรืองแสงในเบ้าลึก
+        [-0.085, 0.085].forEach((ex) => {
+          const eye = new THREE.Mesh(
+            new THREE.SphereGeometry(0.022, 10, 10),
+            new THREE.MeshStandardMaterial({ color: 0xff2222, emissive: 0xff0000, emissiveIntensity: 2.0 })
+          );
+          eye.position.set(ex, 0.05, 0.22);
+          this.headGroup.add(eye);
+        });
+        // ปากเท่ารูเข็ม + น้ำเลือดย้อย
+        const pinholeMouth = new THREE.Mesh(new THREE.SphereGeometry(0.015, 8, 8), new THREE.MeshBasicMaterial({ color: 0x000000 }));
+        pinholeMouth.position.set(0, -0.14, 0.23);
+        const drool = new THREE.Mesh(new THREE.CylinderGeometry(0.005, 0.002, 0.35, 6), new THREE.MeshStandardMaterial({ color: 0x550000, roughness: 0.15 }));
+        drool.position.set(0, -0.31, 0.23);
+        this.headGroup.add(pinholeMouth, drool);
+        root.add(this.headGroup);
+
+        // แขนยาว 3.5 เมตร + กรงเล็บ 5 นิ้ว
+        this.arms = [];
+        [-1, 1].forEach((side) => {
+          const armGroup = new THREE.Group();
+          armGroup.position.set(side * 0.32, 6.0, 0.05);
+          const armCurve = new THREE.CatmullRomCurve3([
+            new THREE.Vector3(0, 0, 0),
+            new THREE.Vector3(side * 0.18, -1.65, 0.25),
+            new THREE.Vector3(side * 0.08, -3.45, 0.55)
+          ]);
+          const armMesh = new THREE.Mesh(new THREE.TubeGeometry(armCurve, 18, 0.055, 8, false), skinMat);
+          armGroup.add(armMesh);
+
+          // กรงเล็บ 5 นิ้ว
+          for (let c = 0; c < 5; c++) {
+            const cx = side * 0.08 + (c - 2) * 0.032;
+            const clawCurve = new THREE.CatmullRomCurve3([
+              new THREE.Vector3(cx, -3.45, 0.55),
+              new THREE.Vector3(cx, -3.72, 0.62),
+              new THREE.Vector3(cx, -3.98, 0.52)
+            ]);
+            const claw = new THREE.Mesh(new THREE.TubeGeometry(clawCurve, 8, 0.012, 5, false), clawMat);
+            armGroup.add(claw);
+          }
+          root.add(armGroup);
+          this.arms.push(armGroup);
+        });
+
+        this.el.setObject3D('ghost-mesh', root);
+      },
+      tick: function (time) {
+        if (!this.ribGroup || !this.headGroup) return;
+        const breathe = 1 + Math.sin(time * 0.003) * 0.06;
+        this.ribGroup.scale.set(breathe, 1, breathe);
+        this.headGroup.rotation.z = Math.sin(time * 0.002) * 0.14;
+        this.arms[0].rotation.x = Math.sin(time * 0.0025) * 0.12;
+        this.arms[1].rotation.x = -Math.sin(time * 0.0025) * 0.12;
+      }
+    });
+
+    // ==================== 3. ระบบเสียงสยองขวัญ (Web Audio API) ====================
     const HorrorAudio = {
       ctx: null,
       lastBeat: 0,
+      lastGhostSfx: 0,
       init() {
         if (!this.ctx) {
           const AudioCtx = window.AudioContext || window.webkitAudioContext;
@@ -192,16 +722,14 @@
           osc.frequency.setValueAtTime(freq, now + i * 0.08);
           gain.gain.setValueAtTime(0.18, now + i * 0.08);
           gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.08 + 0.35);
-          osc.connect(gain);
-          gain.connect(this.ctx.destination);
-          osc.start(now + i * 0.08);
-          osc.stop(now + i * 0.08 + 0.36);
+          osc.connect(gain); gain.connect(this.ctx.destination);
+          osc.start(now + i * 0.08); osc.stop(now + i * 0.08 + 0.36);
         });
       },
       playHeartbeat(intensity) {
         if (!this.ctx) return;
         const now = performance.now();
-        const interval = Math.max(320, 1000 - intensity * 650);
+        const interval = Math.max(300, 1000 - intensity * 680);
         if (now - this.lastBeat < interval) return;
         this.lastBeat = now;
 
@@ -213,31 +741,57 @@
         osc.frequency.exponentialRampToValueAtTime(28, t + 0.18);
         gain.gain.setValueAtTime(0.15 + intensity * 0.25, t);
         gain.gain.exponentialRampToValueAtTime(0.001, t + 0.2);
-        osc.connect(gain);
-        gain.connect(this.ctx.destination);
-        osc.start(t);
-        osc.stop(t + 0.22);
+        osc.connect(gain); gain.connect(this.ctx.destination);
+        osc.start(t); osc.stop(t + 0.22);
+      },
+      playGhostCue(type) {
+        if (!this.ctx) return;
+        const now = performance.now();
+        if (now - this.lastGhostSfx < 3200) return;
+        this.lastGhostSfx = now;
+
+        const t = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        if (type === 'pret') {
+          // เสียงหวีดแหลมโหยหวนของเปรต
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(1450, t);
+          osc.frequency.exponentialRampToValueAtTime(680, t + 1.4);
+          gain.gain.setValueAtTime(0.001, t);
+          gain.gain.linearRampToValueAtTime(0.09, t + 0.25);
+          gain.gain.exponentialRampToValueAtTime(0.001, t + 1.5);
+          osc.connect(gain); gain.connect(this.ctx.destination);
+          osc.start(t); osc.stop(t + 1.55);
+        } else if (type === 'nangram') {
+          // เสียงระนาด/ฉิ่งหลอนๆ
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(1046, t);
+          osc.frequency.setValueAtTime(987, t + 0.25);
+          gain.gain.setValueAtTime(0.08, t);
+          gain.gain.exponentialRampToValueAtTime(0.001, t + 0.9);
+          osc.connect(gain); gain.connect(this.ctx.destination);
+          osc.start(t); osc.stop(t + 0.95);
+        }
       },
       playJumpscare() {
         if (!this.ctx) return;
         const t = this.ctx.currentTime;
-        [110, 117, 466, 740].forEach((f) => {
+        [105, 114, 466, 740, 1280].forEach((f) => {
           const osc = this.ctx.createOscillator();
           const gain = this.ctx.createGain();
           osc.type = 'sawtooth';
           osc.frequency.setValueAtTime(f, t);
-          osc.frequency.linearRampToValueAtTime(f * 0.65, t + 0.9);
-          gain.gain.setValueAtTime(0.18, t);
-          gain.gain.exponentialRampToValueAtTime(0.001, t + 0.95);
-          osc.connect(gain);
-          gain.connect(this.ctx.destination);
-          osc.start(t);
-          osc.stop(t + 1.0);
+          osc.frequency.linearRampToValueAtTime(f * 0.62, t + 0.95);
+          gain.gain.setValueAtTime(0.16, t);
+          gain.gain.exponentialRampToValueAtTime(0.001, t + 1.0);
+          osc.connect(gain); gain.connect(this.ctx.destination);
+          osc.start(t); osc.stop(t + 1.05);
         });
       }
     };
 
-    // ==================== 3. สถานะเกม & ตัวกั้นกำแพง (Colliders) ====================
+    // ==================== 4. สถานะเกม & ตัวกั้นกำแพง (Colliders) ====================
     window.GameState = {
       started: false,
       ended: false,
@@ -247,7 +801,6 @@
     };
 
     const GROUND_COLLIDERS = [
-      // เสาบ้าน
       { minX: -6.75, maxX: -6.25, minZ: -3.85, maxZ: -3.35 },
       { minX: -2.75, maxX: -2.25, minZ: -3.85, maxZ: -3.35 },
       { minX: 2.25,  maxX: 2.75,  minZ: -3.85, maxZ: -3.35 },
@@ -260,41 +813,31 @@
       { minX: -2.75, maxX: -2.25, minZ: -15.85, maxZ: -15.35 },
       { minX: 2.25,  maxX: 2.75,  minZ: -15.85, maxZ: -15.35 },
       { minX: 6.25,  maxX: 6.75,  minZ: -15.85, maxZ: -15.35 },
-      // ฝากั้นใต้ถุน & อุปสรรค
       { minX: -6.5, maxX: -2.6, minZ: -6.95, maxZ: -6.65 },
       { minX: -2.4, maxX: 2.4,  minZ: -10.15, maxZ: -9.85 },
       { minX: 2.6,  maxX: 6.5,  minZ: -7.65, maxZ: -7.35 },
       { minX: -5.4, maxX: -4.0, minZ: -12.1, maxZ: -10.9 },
-      // ศาลพระภูมิ
       { minX: 7.9, maxX: 9.1, minZ: -3.1, maxZ: -1.9 },
-      // รั้วทางออก
       { minX: -19, maxX: -1.5, minZ: 14.75, maxZ: 15.25 },
       { minX: 1.5, maxX: 19,   minZ: 14.75, maxZ: 15.25 }
     ];
 
     const UPPER_COLLIDERS = [
-      // ราวระเบียงชานบ้าน (เว้นช่องบันได -0.9..0.9)
       { minX: -6.9, maxX: -0.95, minZ: -3.55, maxZ: -3.25 },
       { minX: 0.95, maxX: 6.9,   minZ: -3.55, maxZ: -3.25 },
       { minX: -6.95, maxX: -6.65, minZ: -5.8, maxZ: -3.4 },
       { minX: 6.65,  maxX: 6.95,  minZ: -5.8, maxZ: -3.4 },
-      // ผนังหน้าชั้นสอง (ประตูกลาง -0.85..0.85)
       { minX: -6.9, maxX: -0.85, minZ: -5.95, maxZ: -5.65 },
       { minX: 0.85, maxX: 6.9,   minZ: -5.95, maxZ: -5.65 },
-      // ผนังรอบนอกชั้นสอง
       { minX: -6.95, maxX: -6.65, minZ: -15.9, maxZ: -5.8 },
       { minX: 6.65,  maxX: 6.95,  minZ: -15.9, maxZ: -5.8 },
       { minX: -6.9,  maxX: 6.9,   minZ: -15.95, maxZ: -15.65 },
-      // ผนังห้องนอนซ้าย (ประตู z: -8.2..-9.8)
       { minX: -2.35, maxX: -2.05, minZ: -8.2,  maxZ: -5.8 },
       { minX: -2.35, maxX: -2.05, minZ: -12.4, maxZ: -9.8 },
-      // ผนังห้องเก็บของขวา (ประตู z: -10.2..-11.8)
       { minX: 2.05, maxX: 2.35, minZ: -10.2, maxZ: -5.8 },
       { minX: 2.05, maxX: 2.35, minZ: -12.4, maxZ: -11.8 },
-      // ผนังห้องพระด้านหลัง (ประตู x: -0.85..0.85)
       { minX: -6.8, maxX: -0.85, minZ: -12.55, maxZ: -12.25 },
       { minX: 0.85, maxX: 6.8,   minZ: -12.55, maxZ: -12.25 },
-      // เฟอร์นิเจอร์ชั้นบน
       { minX: -6.2, maxX: -4.2, minZ: -8.0,  maxZ: -6.5 },
       { minX: 3.6,  maxX: 5.0,  minZ: -9.2,  maxZ: -7.8 },
       { minX: -1.1, maxX: 1.1,  minZ: -15.3, maxZ: -14.2 }
@@ -302,14 +845,12 @@
 
     function collides(x, z, radius, list) {
       for (const b of list) {
-        if (x + radius > b.minX && x - radius < b.maxX && z + radius > b.minZ && z - radius < b.maxZ) {
-          return true;
-        }
+        if (x + radius > b.minX && x - radius < b.maxX && z + radius > b.minZ && z - radius < b.maxZ) return true;
       }
       return false;
     }
 
-    // ==================== 4. ระบบเดิน + ชนกำแพง + วิ่ง + บันได ====================
+    // ==================== 5. ระบบเดิน + ชนกำแพง + วิ่ง + บันได ====================
     AFRAME.registerComponent('player-controller', {
       schema: { walkSpeed: { type: 'number', default: 3.5 }, sprintSpeed: { type: 'number', default: 5.8 } },
       init: function () {
@@ -348,8 +889,7 @@
         }
 
         const dt = Math.min(delta, 50) / 1000;
-        let moveX = 0;
-        let moveZ = 0;
+        let moveX = 0, moveZ = 0;
 
         if (this.keys['KeyW'] || this.keys['ArrowUp']) moveZ += 1;
         if (this.keys['KeyS'] || this.keys['ArrowDown']) moveZ -= 1;
@@ -375,11 +915,9 @@
         if (isMoving) {
           this.cameraEl.object3D.getWorldQuaternion(this.quat);
           this.forward.set(0, 0, -1).applyQuaternion(this.quat);
-          this.forward.y = 0;
-          this.forward.normalize();
+          this.forward.y = 0; this.forward.normalize();
           this.right.set(1, 0, 0).applyQuaternion(this.quat);
-          this.right.y = 0;
-          this.right.normalize();
+          this.right.y = 0; this.right.normalize();
 
           const len = Math.hypot(moveX, moveZ);
           if (len > 1) { moveX /= len; moveZ /= len; }
@@ -388,10 +926,7 @@
           const dz = (this.forward.z * moveZ + this.right.z * moveX) * speed * dt;
 
           const activeColliders = pos.y >= 1.5 ? UPPER_COLLIDERS : GROUND_COLLIDERS.slice();
-          if (pos.y < 0.25) {
-            // กันเดินทะลุใต้บันไดจากด้านหลัง
-            activeColliders.push({ minX: -0.95, maxX: 0.95, minZ: -3.6, maxZ: -1.6 });
-          }
+          if (pos.y < 0.25) activeColliders.push({ minX: -0.95, maxX: 0.95, minZ: -3.6, maxZ: -1.6 });
           if (pos.y < 1.5 && window.GameState.keysCollected < window.GameState.totalKeys) {
             activeColliders.push({ minX: -1.6, maxX: 1.6, minZ: 14.75, maxZ: 15.25 });
           }
@@ -401,11 +936,9 @@
           if (!collides(pos.x, pos.z + dz, r, activeColliders)) pos.z += dz;
         }
 
-        // ขอบเขตพื้นที่โลก
         pos.x = THREE.MathUtils.clamp(pos.x, -17.5, 17.5);
         pos.z = THREE.MathUtils.clamp(pos.z, -20.5, 16.5);
 
-        // บันไดขึ้นชั้นสอง (z = -0.2 .. -3.4, y = 0 .. 3.0)
         const onStairsX = pos.x >= -0.9 && pos.x <= 0.9;
         const onStairsZ = pos.z >= -3.4 && pos.z <= -0.2;
         const inUpperFloor = pos.x >= -6.9 && pos.x <= 6.9 && pos.z >= -15.8 && pos.z <= -3.3;
@@ -421,7 +954,7 @@
       }
     });
 
-    // ==================== 5. ระบบเกมหลัก (เก็บกุญแจ + AI ผี 3 ตน + ไฟฉายกระพริบ) ====================
+    // ==================== 6. ระบบเกมหลัก (เก็บกุญแจ + AI ผี + ไฟฉายกระพริบ) ====================
     AFRAME.registerComponent('game-manager', {
       init: function () {
         this.camForward = new THREE.Vector3();
@@ -441,7 +974,7 @@
 
         const pPos = rig.object3D.position;
 
-        // 1) เช็กเก็บกุญแจ
+        // 1) เก็บกุญแจ
         document.querySelectorAll('.collectible-key').forEach((keyEl) => {
           if (keyEl.getAttribute('visible') === false) return;
           const kPos = keyEl.object3D.position;
@@ -468,7 +1001,7 @@
           }
         });
 
-        // 2) เช็กหนีออกประตูสำเร็จ
+        // 2) ชนะเกม
         if (window.GameState.keysCollected >= window.GameState.totalKeys && pPos.z >= 15.2 && Math.abs(pPos.x) < 1.6) {
           this.triggerEnd(true, '');
           return;
@@ -477,7 +1010,6 @@
         // 3) AI ผีทั้ง 3 ตน
         let minGhostDist = 99;
 
-        // (ก) ผีกระสือ: ลอยลาดตระเวนใต้ถุน/หน้าบ้าน ไล่ล่าเมื่อใกล้ < 10.5m
         const krasue = document.querySelector('#ghost-krasue');
         if (krasue) {
           const kPos = krasue.object3D.position;
@@ -486,23 +1018,22 @@
 
           if (dist < 10.5 && pPos.y < 2.2) {
             const dir = new THREE.Vector3().subVectors(pPos, kPos);
-            dir.y = (pPos.y + 1.5) - kPos.y;
+            dir.y = (pPos.y + 1.55) - kPos.y;
             dir.normalize();
             kPos.addScaledVector(dir, 2.55 * dt);
-            krasue.object3D.lookAt(pPos.x, pPos.y + 1.5, pPos.z);
+            krasue.object3D.lookAt(pPos.x, pPos.y + 1.55, pPos.z);
           } else {
             this.krasueAngle += dt * 0.55;
             const tx = Math.cos(this.krasueAngle) * 5.2;
             const tz = -8.5 + Math.sin(this.krasueAngle * 1.3) * 5.5;
             kPos.x += (tx - kPos.x) * dt * 1.2;
             kPos.z += (tz - kPos.z) * dt * 1.2;
-            kPos.y = 1.6 + Math.sin(time * 0.004) * 0.25;
+            kPos.y = 1.65 + Math.sin(time * 0.004) * 0.25;
             krasue.object3D.lookAt(tx, kPos.y, tz);
           }
           if (dist < 1.35) { this.triggerEnd(false, 'คุณโดน "ผีกระสือ" กินตับไตไส้พุง!'); return; }
         }
 
-        // (ข) ผีนางรำ: ประจำชั้นบน — หยุดนิ่งเมื่อโดนมองตรงๆ แต่พุ่งตามเมื่อหันหนี!
         const nangram = document.querySelector('#ghost-nangram');
         if (nangram) {
           const nPos = nangram.object3D.position;
@@ -519,14 +1050,13 @@
             nPos.addScaledVector(dir, 2.75 * dt);
             nPos.y = 3.05 + Math.sin(time * 0.005) * 0.08;
             nangram.object3D.lookAt(pPos.x, nPos.y, pPos.z);
+            if (dist < 9) HorrorAudio.playGhostCue('nangram');
           } else {
-            // หันหน้าจ้องผู้เล่นตอนหยุดนิ่ง
             nangram.object3D.lookAt(pPos.x, nPos.y, pPos.z);
           }
           if (dist < 1.35) { this.triggerEnd(false, 'คุณโดน "ผีนางรำ" หักคอตายบนเรือน!'); return; }
         }
 
-        // (ค) ผีเปรต: ย่างสามขุมรอบนอกบ้านและป่ากล้วย ไล่เมื่อผู้เล่นอยู่นอกบ้าน
         const pret = document.querySelector('#ghost-pret');
         if (pret) {
           const prPos = pret.object3D.position;
@@ -538,6 +1068,7 @@
             const dir = new THREE.Vector3(pPos.x - prPos.x, 0, pPos.z - prPos.z).normalize();
             prPos.addScaledVector(dir, 2.35 * dt);
             pret.object3D.lookAt(pPos.x, 0, pPos.z);
+            if (dist2D < 12) HorrorAudio.playGhostCue('pret');
           } else {
             this.pretAngle += dt * 0.25;
             const tx = Math.sin(this.pretAngle) * 11.5;
@@ -549,18 +1080,18 @@
           if (dist2D < 1.55 && pPos.y < 1.5) { this.triggerEnd(false, 'คุณโดน "ผีเปรต" คว้าตัวจากความมืด!'); return; }
         }
 
-        // 4) ไฟฉายกระพริบ + เสียงหัวใจเต้นเมื่อผีเข้าใกล้
+        // 4) ไฟฉายกระพริบ + เสียงหัวใจเต้น
         const warnEl = document.querySelector('#warning-text');
         if (minGhostDist < 8.5) {
           const intensity = 1 - minGhostDist / 8.5;
           HorrorAudio.playHeartbeat(intensity);
           if (flashlight) {
-            const flicker = Math.random() > (0.25 + intensity * 0.35) ? (3.8 - intensity * 1.5) : 0.4;
+            const flicker = Math.random() > (0.25 + intensity * 0.35) ? (4.2 - intensity * 1.8) : 0.35;
             flashlight.setAttribute('light', 'intensity', flicker);
           }
           if (warnEl) warnEl.textContent = minGhostDist < 4.5 ? 'อันตราย!! ผีอยู่ใกล้มาก!' : 'รู้สึกถึงความเย็นยะเยือก...';
         } else {
-          if (flashlight) flashlight.setAttribute('light', 'intensity', 3.8);
+          if (flashlight) flashlight.setAttribute('light', 'intensity', 4.2);
           if (warnEl) warnEl.textContent = '';
         }
       },
@@ -584,13 +1115,12 @@
   </script>
 </head>
 <body>
-  <!-- หน้าจอเมนูเริ่มเกม -->
   <div id="start-screen" class="screen-overlay">
     <h1>เรือนไทยต้องคำสาป VR</h1>
     <p>
       คุณตื่นขึ้นมาหน้าเรือนไทยร้างกลางดึก... ประตูรั้วทางออกถูกล็อกด้วยอาคม<br />
       จงตามหา <strong>กุญแจ 4 ดอก</strong> ที่ซ่อนอยู่ทั้งใต้ถุนเรือน บนห้องนอน ห้องพระ และป่ากล้วย<br /><br />
-      <strong>คำเตือน:</strong> ระวัง <em>ผีกระสือ</em> ใต้ถุน, <em>ผีเปรต</em> ในป่ามืด<br />
+      <strong>คำเตือน:</strong> ระวัง <em>ผีกระสือ</em> ใต้ถุน, <em>ผีเปรต</em> สูงค้ำหัวในป่ามืด<br />
       และ <em>ผีนางรำ</em> บนเรือนที่ <strong>"จะหยุดเมื่อคุณส่องไฟมองตรงๆ แต่จะพุ่งใส่เมื่อคุณหันหลัง!"</strong><br /><br />
       <strong>บังคับ (PC):</strong> W A S D เดิน | กดค้าง Shift วิ่ง | ลากเมาส์หันมอง<br />
       <strong>บังคับ (VR):</strong> ก้านโยกซ้ายเดิน | กดไกปืนขวาวิ่ง
@@ -598,21 +1128,18 @@
     <button class="btn" onclick="startGame()">เข้าสู่บ้านผีสิง</button>
   </div>
 
-  <!-- หน้าจอ Game Over -->
   <div id="gameover-screen" class="screen-overlay hidden">
     <h1>คุณไม่รอด...</h1>
     <p id="gameover-reason"></p>
     <button class="btn" onclick="location.reload()">ลองใหม่อีกครั้ง</button>
   </div>
 
-  <!-- หน้าจอ ชนะเกม -->
   <div id="win-screen" class="screen-overlay hidden" style="background: radial-gradient(circle, rgba(10,40,18,0.94), rgba(5,10,6,0.98));">
     <h1 style="color: #44ff66; text-shadow: 0 0 18px rgba(50,255,80,0.6);">หนีรอดสำเร็จ!</h1>
     <p>คุณรวบรวมกุญแจครบ 4 ดอก และหนีออกจากอาณาเขตเรือนไทยต้องคำสาปได้ทันเวลา</p>
     <button class="btn" style="background:#1c7a32; border-color:#44ff66;" onclick="location.reload()">เล่นอีกครั้ง</button>
   </div>
 
-  <!-- HUD มุมซ้ายบน -->
   <div id="hud-overlay">
     <div id="hud-keys" style="font-weight:bold; color:#ffd700;">กุญแจ: 0 / 4 ดอก</div>
     <div style="font-size:12px; margin-top:4px;">แรงวิ่ง (Shift):</div>
@@ -622,37 +1149,31 @@
 
   <a-scene fog="type: exponential; color: #04060a; density: 0.095" game-manager>
     <a-sky color="#020306"></a-sky>
-    <a-entity light="type: ambient; color: #1d293b; intensity: 0.2"></a-entity>
+    <a-entity light="type: ambient; color: #1d293b; intensity: 0.22"></a-entity>
     <a-entity light="type: directional; color: #6c8ab5; intensity: 0.25" position="-8 16 10"></a-entity>
 
-    <!-- พื้นดิน -->
     <a-plane rotation="-90 0 0" width="90" height="90" proc-mat="type: ground; rx: 14; ry: 14" material="roughness: 1"></a-plane>
 
-    <!-- ==================== เรือนไทยขนาดใหญ่ 2 ชั้น (14x14 เมตร) ==================== -->
+    <!-- ==================== เรือนไทยขนาดใหญ่ 2 ชั้น ==================== -->
     <a-entity id="thai-mansion">
-      <!-- เสาบ้าน 12 ต้น (x: -6.5, -2.5, 2.5, 6.5 | z: -3.6, -9.8, -15.6) -->
       <a-cylinder position="-6.5 1.5 -3.6" radius="0.2" height="3.0" proc-mat="type: wood; rx: 1; ry: 2"></a-cylinder>
       <a-cylinder position="-2.5 1.5 -3.6" radius="0.2" height="3.0" proc-mat="type: wood; rx: 1; ry: 2"></a-cylinder>
       <a-cylinder position="2.5 1.5 -3.6" radius="0.2" height="3.0" proc-mat="type: wood; rx: 1; ry: 2"></a-cylinder>
       <a-cylinder position="6.5 1.5 -3.6" radius="0.2" height="3.0" proc-mat="type: wood; rx: 1; ry: 2"></a-cylinder>
-
       <a-cylinder position="-6.5 1.5 -9.8" radius="0.2" height="3.0" proc-mat="type: wood; rx: 1; ry: 2"></a-cylinder>
       <a-cylinder position="-2.5 1.5 -9.8" radius="0.2" height="3.0" proc-mat="type: wood; rx: 1; ry: 2"></a-cylinder>
       <a-cylinder position="2.5 1.5 -9.8" radius="0.2" height="3.0" proc-mat="type: wood; rx: 1; ry: 2"></a-cylinder>
       <a-cylinder position="6.5 1.5 -9.8" radius="0.2" height="3.0" proc-mat="type: wood; rx: 1; ry: 2"></a-cylinder>
-
       <a-cylinder position="-6.5 1.5 -15.6" radius="0.2" height="3.0" proc-mat="type: wood; rx: 1; ry: 2"></a-cylinder>
       <a-cylinder position="-2.5 1.5 -15.6" radius="0.2" height="3.0" proc-mat="type: wood; rx: 1; ry: 2"></a-cylinder>
       <a-cylinder position="2.5 1.5 -15.6" radius="0.2" height="3.0" proc-mat="type: wood; rx: 1; ry: 2"></a-cylinder>
       <a-cylinder position="6.5 1.5 -15.6" radius="0.2" height="3.0" proc-mat="type: wood; rx: 1; ry: 2"></a-cylinder>
 
-      <!-- อุปสรรค/ฝากั้นใต้ถุนบ้าน -->
       <a-box position="-4.55 1.2 -6.8" width="3.9" height="2.4" depth="0.2" proc-mat="type: wood; rx: 2; ry: 2"></a-box>
       <a-box position="0 1.2 -10.0" width="4.8" height="2.4" depth="0.2" proc-mat="type: wood; rx: 3; ry: 2"></a-box>
       <a-box position="4.55 1.2 -7.5" width="3.9" height="2.4" depth="0.2" proc-mat="type: wood; rx: 2; ry: 2"></a-box>
       <a-box position="-4.7 0.5 -11.5" width="1.3" height="1.0" depth="1.1" proc-mat="type: wood; rx: 1; ry: 1"></a-box>
 
-      <!-- บันไดขึ้นเรือน (z: -0.2 .. -3.4, y: 0 .. 3.0) -->
       <a-box position="-0.9 1.5 -1.8" rotation="-43 0 0" width="0.14" height="0.16" depth="4.5" proc-mat="type: wood; rx: 1; ry: 3"></a-box>
       <a-box position="0.9 1.5 -1.8" rotation="-43 0 0" width="0.14" height="0.16" depth="4.5" proc-mat="type: wood; rx: 1; ry: 3"></a-box>
       <a-box position="0 0.3 -0.5" width="1.7" height="0.1" depth="0.35" proc-mat="type: wood; rx: 1; ry: 1"></a-box>
@@ -663,50 +1184,38 @@
       <a-box position="0 2.3 -2.5" width="1.7" height="0.1" depth="0.35" proc-mat="type: wood; rx: 1; ry: 1"></a-box>
       <a-box position="0 2.7 -2.9" width="1.7" height="0.1" depth="0.35" proc-mat="type: wood; rx: 1; ry: 1"></a-box>
 
-      <!-- พื้นชั้นสอง (y=3.0) -->
       <a-box position="0 2.9 -9.6" width="13.8" height="0.2" depth="12.6" proc-mat="type: wood; rx: 6; ry: 6"></a-box>
-
-      <!-- ราวระเบียงชานบ้าน -->
       <a-box position="-3.9 3.45 -3.4" width="5.8" height="0.9" depth="0.15" proc-mat="type: wood; rx: 3; ry: 1"></a-box>
       <a-box position="3.9 3.45 -3.4" width="5.8" height="0.9" depth="0.15" proc-mat="type: wood; rx: 3; ry: 1"></a-box>
       <a-box position="-6.8 3.45 -4.6" width="0.15" height="0.9" depth="2.4" proc-mat="type: wood; rx: 1; ry: 1"></a-box>
       <a-box position="6.8 3.45 -4.6" width="0.15" height="0.9" depth="2.4" proc-mat="type: wood; rx: 1; ry: 1"></a-box>
 
-      <!-- ผนังหน้าชั้นสอง (ประตู x: -0.85..0.85) -->
       <a-box position="-3.85 4.5 -5.8" width="6.0" height="3.0" depth="0.2" proc-mat="type: wood; rx: 3; ry: 2"></a-box>
       <a-box position="3.85 4.5 -5.8" width="6.0" height="3.0" depth="0.2" proc-mat="type: wood; rx: 3; ry: 2"></a-box>
       <a-box position="0 5.5 -5.8" width="1.7" height="1.0" depth="0.2" proc-mat="type: wood; rx: 1; ry: 1"></a-box>
 
-      <!-- ผนังรอบนอกชั้นสอง -->
       <a-box position="-6.8 4.5 -10.8" width="0.2" height="3.0" depth="10.0" proc-mat="type: wood; rx: 5; ry: 2"></a-box>
       <a-box position="6.8 4.5 -10.8" width="0.2" height="3.0" depth="10.0" proc-mat="type: wood; rx: 5; ry: 2"></a-box>
       <a-box position="0 4.5 -15.8" width="13.8" height="3.0" depth="0.2" proc-mat="type: wood; rx: 6; ry: 2"></a-box>
 
-      <!-- ผนังกั้นห้องชั้นสอง -->
-      <!-- ห้องนอนซ้าย (ประตู z: -8.2..-9.8) -->
       <a-box position="-2.2 4.5 -7.0" width="0.2" height="3.0" depth="2.4" proc-mat="type: wood; rx: 1; ry: 2"></a-box>
       <a-box position="-2.2 4.5 -11.1" width="0.2" height="3.0" depth="2.6" proc-mat="type: wood; rx: 1; ry: 2"></a-box>
       <a-box position="-2.2 5.5 -9.0" width="0.2" height="1.0" depth="1.6" proc-mat="type: wood; rx: 1; ry: 1"></a-box>
 
-      <!-- ห้องเก็บของขวา (ประตู z: -10.2..-11.8) -->
       <a-box position="2.2 4.5 -8.0" width="0.2" height="3.0" depth="4.4" proc-mat="type: wood; rx: 2; ry: 2"></a-box>
       <a-box position="2.2 4.5 -12.1" width="0.2" height="3.0" depth="0.6" proc-mat="type: wood; rx: 1; ry: 2"></a-box>
       <a-box position="2.2 5.5 -11.0" width="0.2" height="1.0" depth="1.6" proc-mat="type: wood; rx: 1; ry: 1"></a-box>
 
-      <!-- ห้องพระด้านหลัง (ประตู x: -0.85..0.85) -->
       <a-box position="-3.85 4.5 -12.4" width="6.0" height="3.0" depth="0.2" proc-mat="type: wood; rx: 3; ry: 2"></a-box>
       <a-box position="3.85 4.5 -12.4" width="6.0" height="3.0" depth="0.2" proc-mat="type: wood; rx: 3; ry: 2"></a-box>
       <a-box position="0 5.5 -12.4" width="1.7" height="1.0" depth="0.2" proc-mat="type: wood; rx: 1; ry: 1"></a-box>
 
-      <!-- เฟอร์นิเจอร์ชั้นบน -->
-      <a-box position="-5.2 3.35 -7.2" width="1.9" height="0.7" depth="1.4" proc-mat="type: wood; rx: 1; ry: 1"></a-box> <!-- เตียงเก่า -->
-      <a-box position="4.3 3.6 -8.5" width="1.3" height="1.2" depth="1.3" proc-mat="type: wood; rx: 1; ry: 1"></a-box> <!-- ลังห้องเก็บของ -->
-      <!-- โต๊ะหมู่บูชาห้องพระ + แสงเทียนแดง -->
+      <a-box position="-5.2 3.35 -7.2" width="1.9" height="0.7" depth="1.4" proc-mat="type: wood; rx: 1; ry: 1"></a-box>
+      <a-box position="4.3 3.6 -8.5" width="1.3" height="1.2" depth="1.3" proc-mat="type: wood; rx: 1; ry: 1"></a-box>
       <a-box position="0 3.55 -14.8" width="2.0" height="1.1" depth="0.9" proc-mat="type: wood; rx: 1; ry: 1"></a-box>
       <a-entity light="type: point; color: #ff2200; intensity: 1.4; distance: 7" position="0 4.4 -14.6"
                 animation="property: light.intensity; from: 0.8; to: 1.8; dir: alternate; loop: true; dur: 350"></a-entity>
 
-      <!-- หลังคาเรือนไทยขนาดใหญ่ -->
       <a-box position="-3.7 7.1 -10.8" rotation="0 0 28" width="8.2" height="0.2" depth="11.2" color="#1e130c"></a-box>
       <a-box position="3.7 7.1 -10.8" rotation="0 0 -28" width="8.2" height="0.2" depth="11.2" color="#1e130c"></a-box>
     </a-entity>
@@ -721,7 +1230,7 @@
                 animation="property: light.intensity; from: 0.7; to: 1.5; dir: alternate; loop: true; dur: 350"></a-entity>
     </a-entity>
 
-    <!-- ป่ากล้วยร้างรอบบ้าน -->
+    <!-- ป่ากล้วยร้าง -->
     <a-entity id="banana-grove">
       <a-entity position="-9.5 0 -4"><a-cylinder position="0 1.8 0" radius="0.18" height="3.6" color="#243018"></a-cylinder><a-box position="0.8 3.3 0" rotation="0 0 -25" width="1.9" height="0.04" depth="0.6" color="#172b12"></a-box></a-entity>
       <a-entity position="-10.5 0 -11"><a-cylinder position="0 2.0 0" radius="0.18" height="4.0" color="#243018"></a-cylinder><a-box position="-0.8 3.7 0" rotation="0 0 25" width="1.9" height="0.04" depth="0.6" color="#172b12"></a-box></a-entity>
@@ -731,7 +1240,7 @@
       <a-entity position="8.5 0 7"><a-cylinder position="0 1.8 0" radius="0.18" height="3.6" color="#243018"></a-cylinder><a-box position="-0.8 3.3 0" rotation="0 0 25" width="1.9" height="0.04" depth="0.6" color="#172b12"></a-box></a-entity>
     </a-entity>
 
-    <!-- ==================== รั้ว + ประตูทางออก ==================== -->
+    <!-- รั้ว + ประตูทางออก -->
     <a-entity id="exit-fence">
       <a-box position="-10.2 1.2 15" width="17.5" height="2.4" depth="0.25" proc-mat="type: wood; rx: 8; ry: 2"></a-box>
       <a-box position="10.2 1.2 15" width="17.5" height="2.4" depth="0.25" proc-mat="type: wood; rx: 8; ry: 2"></a-box>
@@ -746,29 +1255,25 @@
               align="center" color="#ff5555" width="6.5"></a-text>
     </a-entity>
 
-    <!-- ==================== กุญแจ 4 ดอก (แสงน้อย ต้องส่องไฟหา!) ==================== -->
-    <!-- 1. ใต้ถุนมุมลึก -->
+    <!-- กุญแจ 4 ดอก -->
     <a-entity class="collectible-key" position="-5.6 0.85 -14.2" animation="property: rotation; to: 0 360 0; loop: true; dur: 2800; easing: linear">
       <a-torus radius="0.11" radius-tubular="0.028" position="0 0.14 0" material="color: #ffd700; emissive: #4d3d00"></a-torus>
       <a-cylinder radius="0.022" height="0.28" position="0 -0.07 0" material="color: #ffd700; emissive: #4d3d00"></a-cylinder>
       <a-box width="0.09" height="0.04" depth="0.04" position="0.05 -0.17 0" material="color: #ffd700; emissive: #4d3d00"></a-box>
       <a-entity light="type: point; color: #ffdd44; intensity: 0.4; distance: 1.5"></a-entity>
     </a-entity>
-    <!-- 2. ห้องนอนชั้นบน -->
     <a-entity class="collectible-key" position="-5.6 3.85 -11.2" animation="property: rotation; to: 0 360 0; loop: true; dur: 2800; easing: linear">
       <a-torus radius="0.11" radius-tubular="0.028" position="0 0.14 0" material="color: #ffd700; emissive: #4d3d00"></a-torus>
       <a-cylinder radius="0.022" height="0.28" position="0 -0.07 0" material="color: #ffd700; emissive: #4d3d00"></a-cylinder>
       <a-box width="0.09" height="0.04" depth="0.04" position="0.05 -0.17 0" material="color: #ffd700; emissive: #4d3d00"></a-box>
       <a-entity light="type: point; color: #ffdd44; intensity: 0.4; distance: 1.5"></a-entity>
     </a-entity>
-    <!-- 3. ห้องพระชั้นบน -->
     <a-entity class="collectible-key" position="5.4 3.85 -14.6" animation="property: rotation; to: 0 360 0; loop: true; dur: 2800; easing: linear">
       <a-torus radius="0.11" radius-tubular="0.028" position="0 0.14 0" material="color: #ffd700; emissive: #4d3d00"></a-torus>
       <a-cylinder radius="0.022" height="0.28" position="0 -0.07 0" material="color: #ffd700; emissive: #4d3d00"></a-cylinder>
       <a-box width="0.09" height="0.04" depth="0.04" position="0.05 -0.17 0" material="color: #ffd700; emissive: #4d3d00"></a-box>
       <a-entity light="type: point; color: #ffdd44; intensity: 0.4; distance: 1.5"></a-entity>
     </a-entity>
-    <!-- 4. ป่ากล้วยด้านหลังเขตผีเปรต -->
     <a-entity class="collectible-key" position="10.5 0.85 -14.5" animation="property: rotation; to: 0 360 0; loop: true; dur: 2800; easing: linear">
       <a-torus radius="0.11" radius-tubular="0.028" position="0 0.14 0" material="color: #ffd700; emissive: #4d3d00"></a-torus>
       <a-cylinder radius="0.022" height="0.28" position="0 -0.07 0" material="color: #ffd700; emissive: #4d3d00"></a-cylinder>
@@ -776,105 +1281,29 @@
       <a-entity light="type: point; color: #ffdd44; intensity: 0.4; distance: 1.5"></a-entity>
     </a-entity>
 
-    <!-- ==================== ผีไทยสมจริง 3 ตน ==================== -->
-
-    <!-- 1. ผีกระสือ (หัวเน่า + เขี้ยว + ผมรกรุงรัง + ไส้หัวใจเรืองแสง) -->
-    <a-entity id="ghost-krasue" position="2.5 1.6 -8.0">
-      <a-entity animation="property: rotation; from: 0 0 -12; to: 5 0 12; dir: alternate; loop: true; dur: 450">
-        <!-- หัว & เบ้าตาโบ๋ -->
-        <a-sphere radius="0.25" scale="0.92 1.15 1.0" proc-mat="type: flesh"></a-sphere>
-        <a-sphere position="-0.09 0.05 0.21" radius="0.055" color="#050202"></a-sphere>
-        <a-sphere position="0.09 0.05 0.21" radius="0.055" color="#050202"></a-sphere>
-        <a-sphere position="-0.09 0.05 0.25" radius="0.018" material="color: #ff0000; emissive: #ff0000"></a-sphere>
-        <a-sphere position="0.09 0.05 0.25" radius="0.018" material="color: #ff0000; emissive: #ff0000"></a-sphere>
-        <!-- ปากอ้า + เขี้ยว -->
-        <a-sphere position="0 -0.12 0.21" radius="0.075" scale="1.2 1.4 0.5" color="#1c0202"></a-sphere>
-        <a-cone position="-0.04 -0.07 0.24" radius-bottom="0.012" height="0.04" rotation="180 0 0" color="#e8dec8"></a-cone>
-        <a-cone position="0.04 -0.07 0.24" radius-bottom="0.012" height="0.04" rotation="180 0 0" color="#e8dec8"></a-cone>
-        <!-- ผมรกรุงรัง -->
-        <a-sphere position="0 0.08 -0.06" radius="0.26" color="#080808"></a-sphere>
-        <a-cylinder position="-0.22 -0.25 0.05" radius="0.025" height="0.7" rotation="0 0 -10" color="#0a0a0a"></a-cylinder>
-        <a-cylinder position="0.22 -0.28 0.02" radius="0.025" height="0.75" rotation="0 0 12" color="#0a0a0a"></a-cylinder>
-        <a-cylinder position="-0.15 -0.3 -0.18" radius="0.03" height="0.8" rotation="10 0 -5" color="#0a0a0a"></a-cylinder>
-        <a-cylinder position="0.15 -0.32 -0.18" radius="0.03" height="0.85" rotation="8 0 6" color="#0a0a0a"></a-cylinder>
-      </a-entity>
-      <!-- หัวใจและพวงไส้เรืองแสง -->
-      <a-sphere position="0 -0.45 0.05" radius="0.11" scale="1 1.3 0.9" material="color: #880808; emissive: #440000"></a-sphere>
-      <a-cylinder position="-0.06 -0.68 0.04" radius="0.035" height="0.85" rotation="0 0 12" material="color: #25d94b; emissive: #0f7a24"></a-cylinder>
-      <a-cylinder position="0.07 -0.75 -0.03" radius="0.03" height="0.95" rotation="0 0 -14" material="color: #bf1919; emissive: #660808"></a-cylinder>
-      <a-cylinder position="0.01 -0.80 0.06" radius="0.025" height="0.9" rotation="10 0 5" material="color: #38e05a; emissive: #147a28"></a-cylinder>
-      <a-entity light="type: point; color: #38ff60; intensity: 1.5; distance: 6.5"
-                animation="property: light.intensity; from: 0.4; to: 1.9; dir: alternate; loop: true; dur: 320"></a-entity>
+    <!-- ==================== ผีไทยสมจริง 3 ตน (Sculpted Three.js) ==================== -->
+    <a-entity id="ghost-krasue" position="2.5 1.65 -8.0" krasue-mesh>
+      <a-entity light="type: point; color: #38ff60; intensity: 1.6; distance: 7" position="0 -0.5 0.2"
+                animation="property: light.intensity; from: 0.45; to: 1.9; dir: alternate; loop: true; dur: 280"></a-entity>
     </a-entity>
 
-    <!-- 2. ผีนางรำ (ชั้นบน: หน้าซีดน้ำตาเลือด + ชฎา + แขนหักงอ + เล็บฟ้อนยาว) -->
-    <a-entity id="ghost-nangram" position="-3.5 3.05 -9.0">
-      <a-cylinder position="0 0.58 0" radius="0.21" height="1.15" color="#38050b"></a-cylinder>
-      <a-cylinder position="0 1.28 0" radius="0.15" height="0.48" color="#785e1a"></a-cylinder>
-      <!-- หัวเอียงคอหัก + น้ำตาเลือด -->
-      <a-entity position="0 1.72 0" rotation="0 0 18">
-        <a-sphere radius="0.165" scale="0.92 1.12 0.95" color="#dcd6cf"></a-sphere>
-        <a-sphere position="-0.055 0.02 0.145" radius="0.028" color="#000000"></a-sphere>
-        <a-sphere position="0.055 0.02 0.145" radius="0.028" color="#000000"></a-sphere>
-        <a-sphere position="-0.055 0.02 0.168" radius="0.008" material="color: #ff2222; emissive: #ff0000"></a-sphere>
-        <a-sphere position="0.055 0.02 0.168" radius="0.008" material="color: #ff2222; emissive: #ff0000"></a-sphere>
-        <a-box position="-0.055 -0.03 0.148" width="0.015" height="0.09" depth="0.01" color="#7a0000"></a-box>
-        <a-box position="0.055 -0.03 0.148" width="0.015" height="0.09" depth="0.01" color="#7a0000"></a-box>
-        <a-sphere position="0 -0.075 0.14" radius="0.035" scale="1.2 1.3 0.5" color="#1a0000"></a-sphere>
-        <!-- ชฎาทองหม่น -->
-        <a-torus position="0 0.13 0" rotation="90 0 0" radius="0.15" radius-tubular="0.025" color="#9e7f24"></a-torus>
-        <a-cone position="0 0.42 0" radius-bottom="0.14" radius-top="0.01" height="0.56" color="#9e7f24"></a-cone>
-      </a-entity>
-      <!-- แขนหักงอ + เล็บฟ้อนยาว -->
-      <a-entity position="-0.22 1.42 0.06" rotation="0 0 55">
-        <a-cylinder position="-0.18 0 0" radius="0.035" height="0.4" rotation="0 0 90" color="#cfc9c2"></a-cylinder>
-        <a-cylinder position="-0.36 0.18 0.04" radius="0.028" height="0.38" rotation="10 0 15" color="#cfc9c2"></a-cylinder>
-        <a-cone position="-0.40 0.42 0.06" radius-bottom="0.01" height="0.18" color="#b8ae9c"></a-cone>
-      </a-entity>
-      <a-entity position="0.22 1.42 0.06" rotation="0 0 -45">
-        <a-cylinder position="0.18 0 0" radius="0.035" height="0.4" rotation="0 0 -90" color="#cfc9c2"></a-cylinder>
-        <a-cylinder position="0.36 0.18 0.04" radius="0.028" height="0.38" rotation="10 0 -15" color="#cfc9c2"></a-cylinder>
-        <a-cone position="0.40 0.42 0.06" radius-bottom="0.01" height="0.18" color="#b8ae9c"></a-cone>
-      </a-entity>
+    <a-entity id="ghost-nangram" position="-3.5 3.05 -9.0" nangram-mesh>
+      <a-entity light="type: point; color: #99bbff; intensity: 0.55; distance: 3.5" position="0 1.6 0.4"></a-entity>
     </a-entity>
 
-    <!-- 3. ผีเปรต (สูง 7.5 เมตร! ซี่โครงโผล่ กรงเล็บยาว ปากเท่ารูเข็ม) -->
-    <a-entity id="ghost-pret" position="11.0 0 -11.5">
-      <!-- ขาผอมยาว -->
-      <a-cylinder position="-0.26 1.9 0" radius="0.085" height="3.8" proc-mat="type: rot"></a-cylinder>
-      <a-cylinder position="0.26 1.9 0" radius="0.085" height="3.8" proc-mat="type: rot"></a-cylinder>
-      <!-- ลำตัว + ซี่โครงโผล่ -->
-      <a-cylinder position="0 4.9 0" radius="0.16" height="2.4" proc-mat="type: rot"></a-cylinder>
-      <a-torus position="0 5.6 0.04" rotation="85 0 0" radius="0.24" radius-tubular="0.022" color="#8c8073"></a-torus>
-      <a-torus position="0 5.35 0.04" rotation="85 0 0" radius="0.23" radius-tubular="0.022" color="#8c8073"></a-torus>
-      <a-torus position="0 5.1 0.04" rotation="85 0 0" radius="0.21" radius-tubular="0.022" color="#8c8073"></a-torus>
-      <!-- แขนยาว + กรงเล็บ -->
-      <a-entity position="-0.38 5.75 0.1" rotation="-15 0 10" animation="property: rotation; from: -20 0 10; to: -5 0 14; dir: alternate; loop: true; dur: 2200">
-        <a-cylinder position="0 -1.6 0" radius="0.055" height="3.2" proc-mat="type: rot"></a-cylinder>
-        <a-cone position="-0.05 -3.35 0.05" radius-bottom="0.018" height="0.35" rotation="180 0 0" color="#1a1212"></a-cone>
-        <a-cone position="0.05 -3.35 0.05" radius-bottom="0.018" height="0.35" rotation="180 0 0" color="#1a1212"></a-cone>
-      </a-entity>
-      <a-entity position="0.38 5.75 0.1" rotation="-15 0 -10" animation="property: rotation; from: -5 0 -14; to: -20 0 -10; dir: alternate; loop: true; dur: 2200">
-        <a-cylinder position="0 -1.6 0" radius="0.055" height="3.2" proc-mat="type: rot"></a-cylinder>
-        <a-cone position="-0.05 -3.35 0.05" radius-bottom="0.018" height="0.35" rotation="180 0 0" color="#1a1212"></a-cone>
-        <a-cone position="0.05 -3.35 0.05" radius-bottom="0.018" height="0.35" rotation="180 0 0" color="#1a1212"></a-cone>
-      </a-entity>
-      <!-- หัวกะโหลกซูบ + ปากเท่ารูเข็ม -->
-      <a-sphere position="0 6.55 0.1" radius="0.28" scale="0.85 1.3 0.9" proc-mat="type: flesh"></a-sphere>
-      <a-sphere position="-0.10 6.65 0.31" radius="0.05" color="#050000"></a-sphere>
-      <a-sphere position="0.10 6.65 0.31" radius="0.05" color="#050000"></a-sphere>
-      <a-sphere position="-0.10 6.65 0.35" radius="0.02" material="color: #ff1111; emissive: #ff0000"></a-sphere>
-      <a-sphere position="0.10 6.65 0.35" radius="0.02" material="color: #ff1111; emissive: #ff0000"></a-sphere>
-      <a-sphere position="0 6.38 0.33" radius="0.018" color="#000000"></a-sphere>
-      <a-entity light="type: point; color: #ff2222; intensity: 1.0; distance: 7" position="0 6.5 0.6"></a-entity>
+    <a-entity id="ghost-pret" position="11.0 0 -11.5" pret-mesh>
+      <a-entity light="type: point; color: #ff2222; intensity: 1.1; distance: 7.5" position="0 6.7 0.8"></a-entity>
     </a-entity>
 
-    <!-- ==================== ผู้เล่น + ไฟฉาย + VR ==================== -->
+    <!-- ==================== ผู้เล่น + ไฟฉาย Volumetric + VR ==================== -->
     <a-entity id="rig" position="0 0 9" player-controller>
       <a-camera id="player-camera" position="0 1.6 0" look-controls>
         <a-entity id="flashlight"
-                  light="type: spot; target: null; color: #fff4d6; intensity: 3.8; distance: 32; angle: 38; penumbra: 0.45; decay: 1.0"
+                  light="type: spot; target: null; color: #fff4d6; intensity: 4.2; distance: 34; angle: 38; penumbra: 0.45; decay: 1.0"
                   position="0.18 -0.15 -0.2">
+          <!-- ลำแสงไฟฉายจางๆ ตัดหมอก -->
+          <a-cone position="0 0 -4.2" rotation="-90 0 0" radius-bottom="2.6" radius-top="0.06" height="8.4"
+                  material="color: #fff4d6; opacity: 0.032; transparent: true; depthWrite: false"></a-cone>
         </a-entity>
         <a-text id="vr-hud" value="KEYS: 0 / 4" position="-0.55 0.38 -1" color="#ffd700" width="1.2"></a-text>
       </a-camera>
