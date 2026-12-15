@@ -18,13 +18,22 @@
       opacity: 0;
       transition: opacity 0.15s ease;
     }
+    #holy-flash {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 885;
+      background: radial-gradient(circle, rgba(255, 240, 160, 0.65), rgba(255, 190, 40, 0.85));
+      opacity: 0;
+      transition: opacity 0.45s ease;
+    }
 
     #hud-overlay {
       position: fixed;
       top: 14px;
       left: 14px;
       color: #f5e6c8;
-      background: rgba(10, 6, 6, 0.84);
+      background: rgba(10, 6, 6, 0.86);
       padding: 12px 16px;
       border-radius: 10px;
       border: 1px solid #6e2b2b;
@@ -32,7 +41,7 @@
       pointer-events: none;
       font-size: 14px;
       line-height: 1.5;
-      min-width: 240px;
+      min-width: 255px;
     }
     .bar-bg {
       width: 100%;
@@ -45,33 +54,35 @@
     #stamina-bar { width: 100%; height: 100%; background: #d9a441; transition: width 0.1s linear; }
     #warning-text { color: #ff4444; font-weight: bold; margin-top: 4px; min-height: 18px; }
     #safe-badge { color: #44ff88; font-weight: bold; display: none; margin-top: 4px; }
+    #shield-badge { color: #ffdf66; font-weight: bold; display: none; margin-top: 4px; }
 
-    /* ปุ่มมุมขวาบน (เปิด/ปิดเสียง และ จอยมือถือ) */
     #top-controls {
       position: fixed;
       top: 14px;
       right: 14px;
       display: flex;
+      flex-wrap: wrap;
+      justify-content: flex-end;
       gap: 8px;
       z-index: 950;
     }
     .mini-btn {
-      background: rgba(18, 12, 12, 0.85);
+      background: rgba(18, 12, 12, 0.88);
       color: #f5e6c8;
-      border: 1px solid #6e452b;
+      border: 1px solid #7d4e2d;
       border-radius: 8px;
       padding: 8px 12px;
       font-size: 13px;
       cursor: pointer;
     }
-    .mini-btn:hover { background: rgba(50, 22, 22, 0.95); }
+    .mini-btn:hover { background: rgba(58, 26, 20, 0.96); }
 
     #interact-prompt {
       position: fixed;
       bottom: 20%;
       left: 50%;
       transform: translateX(-50%);
-      background: rgba(0, 0, 0, 0.85);
+      background: rgba(0, 0, 0, 0.88);
       color: #ffd700;
       padding: 10px 20px;
       border-radius: 8px;
@@ -81,15 +92,10 @@
       z-index: 910;
       pointer-events: none;
       text-align: center;
+      max-width: 90%;
     }
 
-    /* จอยบนมือถือ */
-    #mobile-controls {
-      position: fixed;
-      inset: 0;
-      pointer-events: none;
-      z-index: 920;
-    }
+    #mobile-controls { position: fixed; inset: 0; pointer-events: none; z-index: 920; }
     #joy-base {
       position: fixed;
       bottom: 28px;
@@ -124,11 +130,11 @@
       touch-action: none;
     }
     .mob-btn {
-      width: 82px;
+      width: 86px;
       height: 54px;
       border-radius: 12px;
       border: 2px solid #d49a45;
-      background: rgba(30, 14, 14, 0.78);
+      background: rgba(30, 14, 14, 0.8);
       color: #ffe6b3;
       font-weight: bold;
       font-size: 14px;
@@ -140,33 +146,42 @@
     .screen-overlay {
       position: fixed;
       inset: 0;
-      background: radial-gradient(circle, rgba(35, 5, 5, 0.94), rgba(4, 2, 4, 0.98));
+      background: radial-gradient(circle, rgba(32, 6, 6, 0.95), rgba(4, 2, 4, 0.98));
       color: #f2e5d5;
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
       text-align: center;
-      padding: 24px;
+      padding: 20px;
       z-index: 1000;
       overflow-y: auto;
     }
     .screen-overlay h1 {
-      font-size: 2.1rem;
+      font-size: 2rem;
       color: #e03c3c;
-      margin-bottom: 10px;
+      margin: 6px 0 10px;
       text-shadow: 0 0 18px rgba(255, 0, 0, 0.65);
     }
-    .screen-overlay p {
-      max-width: 640px;
-      line-height: 1.65;
-      font-size: 0.95rem;
-      color: #d6c8b8;
+    .guide-box {
+      max-width: 720px;
+      width: 100%;
+      background: rgba(18, 12, 12, 0.85);
+      border: 1px solid #6b3b2b;
+      border-radius: 12px;
+      padding: 16px 20px;
+      text-align: left;
+      line-height: 1.6;
+      font-size: 0.92rem;
+      color: #e3d6c6;
     }
+    .guide-box h3 { color: #ffd266; margin: 10px 0 4px; font-size: 1rem; }
+    .guide-box h3:first-child { margin-top: 0; }
+    .guide-box ul { margin: 4px 0 8px 18px; padding: 0; }
     .btn {
-      margin-top: 18px;
-      padding: 14px 36px;
-      font-size: 1.12rem;
+      margin-top: 16px;
+      padding: 13px 34px;
+      font-size: 1.1rem;
       font-weight: bold;
       color: #fff;
       background: #8c1616;
@@ -180,7 +195,6 @@
   </style>
 
   <script>
-    // ==================== 1. Procedural Textures & BumpMaps ====================
     const texCache = {};
     function makeCanvasTex(key, size, drawFn, rx = 1, ry = 1) {
       const fullKey = `${key}_${rx}_${ry}`;
@@ -393,7 +407,6 @@
       }
     });
 
-    // ==================== 2. โมเดลผีไทย 3 ตนสมจริง ====================
     function sculptSkullHead(geo, jawDrop = 0.05) {
       geo.rotateY(-Math.PI / 2);
       const pos = geo.attributes.position;
@@ -471,7 +484,7 @@
         this.el.setObject3D('ghost-mesh', root);
       },
       tick: function (time) {
-        if (!this.headGroup || !this.heart) return;
+        if (!this.headGroup || !this.heart || window.GameState.paused) return;
         this.headGroup.rotation.z = Math.sin(time * 0.006) * 0.14 + (Math.random() > 0.96 ? (Math.random()-0.5)*0.25 : 0);
         const beat = 1 + Math.pow(Math.sin(time * 0.008), 4) * 0.18;
         this.heart.scale.set(0.9 * beat, 1.3 * beat, 0.85 * beat);
@@ -536,7 +549,7 @@
         this.el.setObject3D('ghost-mesh', root);
       },
       tick: function (time) {
-        if (!this.arms || this.arms.length < 2) return;
+        if (!this.arms || this.arms.length < 2 || window.GameState.paused) return;
         this.arms[0].rotation.z = Math.sin(time * 0.0022) * 0.12;
         this.arms[1].rotation.z = -Math.sin(time * 0.0022) * 0.12;
         this.headGroup.rotation.z = 0.28 + Math.sin(time * 0.003) * 0.06;
@@ -601,7 +614,7 @@
         this.el.setObject3D('ghost-mesh', root);
       },
       tick: function (time) {
-        if (!this.ribGroup || !this.headGroup) return;
+        if (!this.ribGroup || !this.headGroup || window.GameState.paused) return;
         const b = 1 + Math.sin(time * 0.003) * 0.06;
         this.ribGroup.scale.set(b, 1, b);
         this.headGroup.rotation.z = Math.sin(time * 0.002) * 0.14;
@@ -610,7 +623,23 @@
       }
     });
 
-    // ==================== 3. ระบบเสียงบรรยากาศ + เสียงหลอน (Web Audio API) ====================
+    AFRAME.registerComponent('amulet-mesh', {
+      init: function () {
+        const g = new THREE.Group();
+        const cordMat = new THREE.MeshStandardMaterial({ color: 0x3b2310, roughness: 0.8 });
+        const goldMat = new THREE.MeshStandardMaterial({ color: 0xffd700, emissive: 0xaa7700, emissiveIntensity: 0.7, metalness: 0.8, roughness: 0.2 });
+        const cord = new THREE.Mesh(new THREE.TorusGeometry(0.14, 0.015, 8, 18), cordMat);
+        cord.position.y = 0.08;
+        const pendantFrame = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.085, 0.14, 6), goldMat);
+        pendantFrame.scale.set(0.85, 1.0, 0.35);
+        pendantFrame.position.y = -0.10;
+        const innerBuddha = new THREE.Mesh(new THREE.ConeGeometry(0.035, 0.09, 8), new THREE.MeshStandardMaterial({ color: 0xffe885, emissive: 0xffcc22, emissiveIntensity: 1.2 }));
+        innerBuddha.position.set(0, -0.10, 0.01);
+        g.add(cord, pendantFrame, innerBuddha);
+        this.el.setObject3D('mesh', g);
+      }
+    });
+
     const HorrorAudio = {
       ctx: null, masterGain: null, muted: false, lastBeat: 0, lastGhostSfx: 0, ambientStarted: false,
       init() {
@@ -633,37 +662,23 @@
       startAmbient() {
         if (!this.ctx || this.ambientStarted) return;
         this.ambientStarted = true;
-        // เสียงลมและบรรยากาศวังเวงต่อเนื่อง (Low Drone)
         const filter = this.ctx.createBiquadFilter();
-        filter.type = 'lowpass';
-        filter.frequency.value = 180;
-        const ambGain = this.ctx.createGain();
-        ambGain.gain.value = 0.09;
-        filter.connect(ambGain);
-        ambGain.connect(this.masterGain);
-
+        filter.type = 'lowpass'; filter.frequency.value = 180;
+        const ambGain = this.ctx.createGain(); ambGain.gain.value = 0.09;
+        filter.connect(ambGain); ambGain.connect(this.masterGain);
         [55, 57.5, 82].forEach((freq) => {
-          const osc = this.ctx.createOscillator();
-          osc.type = 'sawtooth';
-          osc.frequency.value = freq;
-          osc.connect(filter);
-          osc.start();
+          const osc = this.ctx.createOscillator(); osc.type = 'sawtooth'; osc.frequency.value = freq;
+          osc.connect(filter); osc.start();
         });
-
-        // เสียงไม้ลั่น/เสียงประหลาดสุ่มเป็นระยะ
         setInterval(() => {
-          if (!this.ctx || this.muted || !window.GameState.started || window.GameState.ended) return;
+          if (!this.ctx || this.muted || !window.GameState.started || window.GameState.ended || window.GameState.paused) return;
           if (Math.random() > 0.55) {
             const t = this.ctx.currentTime;
-            const osc = this.ctx.createOscillator();
-            const g = this.ctx.createGain();
-            osc.type = 'triangle';
-            osc.frequency.setValueAtTime(160 + Math.random()*120, t);
+            const osc = this.ctx.createOscillator(); const g = this.ctx.createGain();
+            osc.type = 'triangle'; osc.frequency.setValueAtTime(160 + Math.random()*120, t);
             osc.frequency.exponentialRampToValueAtTime(75, t + 0.45);
-            g.gain.setValueAtTime(0.05, t);
-            g.gain.exponentialRampToValueAtTime(0.001, t + 0.5);
-            osc.connect(g); g.connect(this.masterGain);
-            osc.start(t); osc.stop(t + 0.55);
+            g.gain.setValueAtTime(0.05, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.5);
+            osc.connect(g); g.connect(this.masterGain); osc.start(t); osc.stop(t + 0.55);
           }
         }, 6500);
       },
@@ -683,6 +698,26 @@
           osc.type = 'triangle'; osc.frequency.setValueAtTime(freq, now + i * 0.07);
           g.gain.setValueAtTime(0.16, now + i * 0.07); g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.07 + 0.35);
           osc.connect(g); g.connect(this.masterGain); osc.start(now + i * 0.07); osc.stop(now + i * 0.07 + 0.36);
+        });
+      },
+      playAmuletPickup() {
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        [523, 659, 784].forEach((freq, i) => {
+          const osc = this.ctx.createOscillator(); const g = this.ctx.createGain();
+          osc.type = 'sine'; osc.frequency.setValueAtTime(freq, now + i * 0.06);
+          g.gain.setValueAtTime(0.14, now + i * 0.06); g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.06 + 0.4);
+          osc.connect(g); g.connect(this.masterGain); osc.start(now + i * 0.06); osc.stop(now + i * 0.06 + 0.42);
+        });
+      },
+      playAmuletSave() {
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        [523, 784, 1046, 1568].forEach((freq, i) => {
+          const osc = this.ctx.createOscillator(); const g = this.ctx.createGain();
+          osc.type = 'sine'; osc.frequency.setValueAtTime(freq, now + i * 0.03);
+          g.gain.setValueAtTime(0.22, now + i * 0.03); g.gain.exponentialRampToValueAtTime(0.001, now + 1.3);
+          osc.connect(g); g.connect(this.masterGain); osc.start(now + i * 0.03); osc.stop(now + 1.35);
         });
       },
       playHeartbeat(intensity) {
@@ -725,9 +760,11 @@
       }
     };
 
-    // ==================== 4. คฤหาสน์ 2 ชั้น 8 ห้อง + เฟอร์นิเจอร์สมจริง + ลิ้นชัก (กุญแจ 3 ดอก) ====================
     window.GameState = {
-      started: false, ended: false, keysCollected: 0, totalKeys: 3, stamina: 100, elapsedTime: 0
+      started: false, ended: false, paused: false,
+      keysCollected: 0, totalKeys: 3,
+      amulets: 0, shieldTimer: 0,
+      stamina: 100, elapsedTime: 0
     };
     const FLOOR1_COLLIDERS = [
       { minX: -19, maxX: -1.5, minZ: 11.75, maxZ: 12.25 },
@@ -961,7 +998,6 @@
         addPortrait(0, 5.7, -23.85, 0, 'portrait_elder', 1.0, 1.25);
         addPortrait(-9.85, 5.6, -7.8, Math.PI/2, 'portrait_woman', 0.85, 1.05);
 
-        // เฟอร์นิเจอร์ 8 ห้อง + ลิ้นชัก 9 ตู้ (กุญแจ 3 ดอก)
         addBox(-7.8, 0.24, -7.8, 1.05, 0.48, 2.6, fabricMat, 1, true);
         addBox(-8.22, 0.68, -7.8, 0.25, 0.62, 2.6, fabricMat, 0, false);
         addBox(-7.8, 0.45, -6.55, 1.05, 0.52, 0.24, fabricMat, 0, false);
@@ -977,7 +1013,7 @@
         const antR = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.55, 6), metalMat); antR.position.set(-4.45, 1.55, -5.0); antR.rotation.z = -0.45;
         root.add(antL, antR);
 
-        addDrawerUnit(-9.3, 0, -4.7, 0, 1, true);     // กุญแจดอกที่ 1 (ห้องรับแขก)
+        addDrawerUnit(-9.3, 0, -4.7, 0, 1, true);
         addDrawerUnit(-5.2, 0, -10.9, Math.PI, 1, false);
 
         addBox(6.8, 0.74, -7.8, 2.4, 0.1, 1.4, woodMat, 1, true);
@@ -1001,7 +1037,7 @@
         addBox(-7.0, 2.02, -23.82, 0.04, 0.18, 0.03, darkWoodMat, 0, false);
         addBox(-9.3, 1.0, -17.4, 0.9, 2.0, 0.9, new THREE.MeshStandardMaterial({ color: 0x6b736b, roughness: 0.65 }), 1, true);
         addBox(-8.82, 1.45, -17.4, 0.05, 0.5, 0.08, metalMat, 0, false);
-        addDrawerUnit(-4.2, 0, -17.2, 0, 1, true);      // กุญแจดอกที่ 2 (ห้องครัว)
+        addDrawerUnit(-4.2, 0, -17.2, 0, 1, true);
         addDrawerUnit(-9.3, 0, -21.8, Math.PI/2, 1, false);
 
         const toiletPts = [new THREE.Vector2(0.14, 0), new THREE.Vector2(0.18, 0.25), new THREE.Vector2(0.24, 0.42), new THREE.Vector2(0.21, 0.44)];
@@ -1042,7 +1078,7 @@
 
         addBox(6.8, 0.55 + 3.6, -22.8, 2.2, 1.1, 1.0, darkWoodMat, 2, true);
         addOldVase(6.1, 4.7, -22.8); addOldVase(7.5, 4.7, -22.8);
-        addDrawerUnit(9.3, 3.6, -18.2, -Math.PI/2, 2, true); // กุญแจดอกที่ 3 (ห้องพระชั้น 2)
+        addDrawerUnit(9.3, 3.6, -18.2, -Math.PI/2, 2, true);
 
         this.el.setObject3D('mansion-mesh', root);
       }
@@ -1059,7 +1095,7 @@
         this.el.setObject3D('mesh', mesh);
       },
       tick: function (time) {
-        if (time - this.lastDraw < 110) return;
+        if (time - this.lastDraw < 110 || window.GameState.paused) return;
         this.lastDraw = time;
         const img = this.ctx.createImageData(64, 48);
         for (let i = 0; i < img.data.length; i += 4) {
@@ -1071,7 +1107,6 @@
       }
     });
 
-    // ==================== 5. ระบบเดิน + จอยมือถือ + แว่น VR + บันไดหมุน 360° ====================
     AFRAME.registerComponent('player-controller', {
       schema: { walkSpeed: { type: 'number', default: 3.7 }, sprintSpeed: { type: 'number', default: 6.1 } },
       init: function () {
@@ -1093,7 +1128,7 @@
           this.pointerDownPos = { x: e.clientX, y: e.clientY };
         });
         window.addEventListener('pointerup', (e) => {
-          if (!window.GameState.started || window.GameState.ended) return;
+          if (!window.GameState.started || window.GameState.ended || window.GameState.paused) return;
           if (e.target.closest('#mobile-controls, #top-controls, .screen-overlay')) return;
           if (Math.hypot(e.clientX - this.pointerDownPos.x, e.clientY - this.pointerDownPos.y) < 6) {
             this.tryInteract();
@@ -1143,8 +1178,7 @@
 
         joyBase.addEventListener('touchstart', (e) => {
           e.preventDefault(); e.stopPropagation();
-          const t = e.changedTouches[0]; activeId = t.identifier;
-          updateStick(t.clientX, t.clientY);
+          const t = e.changedTouches[0]; activeId = t.identifier; updateStick(t.clientX, t.clientY);
         }, { passive: false });
         joyBase.addEventListener('touchmove', (e) => {
           e.preventDefault(); e.stopPropagation();
@@ -1153,7 +1187,6 @@
         joyBase.addEventListener('touchend', (e) => { e.stopPropagation(); resetStick(); });
         joyBase.addEventListener('touchcancel', (e) => { e.stopPropagation(); resetStick(); });
 
-        // รองรับการลากบนจอยจำลองด้วยเมาส์เวลาเทสบน PC
         let mouseDown = false;
         joyBase.addEventListener('mousedown', (e) => { e.stopPropagation(); mouseDown = true; updateStick(e.clientX, e.clientY); });
         window.addEventListener('mousemove', (e) => { if (mouseDown) updateStick(e.clientX, e.clientY); });
@@ -1181,7 +1214,7 @@
         return best;
       },
       tryInteract() {
-        if (!window.GameState.started || window.GameState.ended) return;
+        if (!window.GameState.started || window.GameState.ended || window.GameState.paused) return;
         const d = this.getTargetedDrawer();
         if (!d) return;
         d.isOpen = true;
@@ -1194,7 +1227,7 @@
         }
       },
       tick: function (time, delta) {
-        if (!window.GameState.started || window.GameState.ended) return;
+        if (!window.GameState.started || window.GameState.ended || window.GameState.paused) return;
         if (!this.cameraEl) { this.cameraEl = document.querySelector('#player-camera'); if (!this.cameraEl) return; }
 
         const dt = Math.min(delta, 50) / 1000;
@@ -1256,7 +1289,6 @@
             this.stairProgress = pos.y >= 1.8 ? 0.98 : 0.02;
             this.prevAngle = angle;
           } else if (pos.y < 1.8 && sDist < 2.05) {
-            // กันเดินทะลุใต้บันไดหมุนจากด้านข้าง/ด้านหลังบนชั้น 1
             const push = 2.05 / Math.max(0.01, sDist);
             pos.x = sx * push; pos.z = -14.0 + sz * push;
           }
@@ -1295,7 +1327,6 @@
       }
     });
 
-    // ==================== 6. ตัวจัดการเกม (จับเวลา + ความยากไต่ระดับ + Vignette + AI ผี) ====================
     function formatTime(sec) {
       const m = Math.floor(sec / 60).toString().padStart(2, '0');
       const s = Math.floor(sec % 60).toString().padStart(2, '0');
@@ -1308,15 +1339,50 @@
         this.quat = new THREE.Quaternion();
         this.toGhost = new THREE.Vector3();
         this.krasueAngle = 0; this.pretAngle = 0;
+        this.stun = { krasue: 0, nangram: 0, pret: 0 };
+      },
+      useAmuletProtection(ghostKey, ghostEl, pPos, ghostName) {
+        window.GameState.amulets--;
+        window.GameState.shieldTimer = 3.5;
+        this.stun[ghostKey] = 3.5;
+        HorrorAudio.playAmuletSave();
+
+        document.querySelector('#hud-amulets').textContent = `สร้อยพระ: ${window.GameState.amulets} เส้น`;
+
+        const gPos = ghostEl.object3D.position;
+        const away = new THREE.Vector3(gPos.x - pPos.x, 0, gPos.z - pPos.z);
+        if (away.lengthSq() < 0.01) away.set(0, 0, -1);
+        away.normalize();
+        gPos.x = THREE.MathUtils.clamp(gPos.x + away.x * 5.8, -15, 15);
+        gPos.z = THREE.MathUtils.clamp(gPos.z + away.z * 5.8, -26, 10);
+
+        const flash = document.querySelector('#holy-flash');
+        if (flash) {
+          flash.style.opacity = '0.9';
+          setTimeout(() => { flash.style.opacity = '0'; }, 120);
+        }
+        const promptEl = document.querySelector('#interact-prompt');
+        promptEl.textContent = `✨ สร้อยพระสลายช่วยชีวิตจาก "${ghostName}"! (เหลือ ${window.GameState.amulets} เส้น) รีบหนี!!`;
+        promptEl.classList.remove('hidden');
+        setTimeout(() => promptEl.classList.add('hidden'), 3000);
       },
       tick: function (time, delta) {
-        if (!window.GameState.started || window.GameState.ended) return;
+        if (!window.GameState.started || window.GameState.ended || window.GameState.paused) return;
         const dt = Math.min(delta, 50) / 1000;
 
-        // อัปเดตเวลาเล่น
         window.GameState.elapsedTime += dt;
         const timeStr = formatTime(window.GameState.elapsedTime);
         document.querySelector('#hud-timer').textContent = `เวลา: ${timeStr}`;
+
+        if (window.GameState.shieldTimer > 0) {
+          window.GameState.shieldTimer = Math.max(0, window.GameState.shieldTimer - dt);
+          document.querySelector('#shield-badge').style.display = 'block';
+        } else {
+          document.querySelector('#shield-badge').style.display = 'none';
+        }
+        for (const k of ['krasue', 'nangram', 'pret']) {
+          if (this.stun[k] > 0) this.stun[k] = Math.max(0, this.stun[k] - dt);
+        }
 
         const rig = document.querySelector('#rig'), cam = document.querySelector('#player-camera');
         const flashlight = document.querySelector('#flashlight');
@@ -1327,7 +1393,24 @@
         document.querySelector('#safe-badge').style.display = inSafeZone ? 'block' : 'none';
 
         const cKeys = window.GameState.keysCollected, tKeys = window.GameState.totalKeys;
-        document.querySelector('#vr-hud').setAttribute('value', `KEYS: ${cKeys}/${tKeys} | ${timeStr}`);
+        document.querySelector('#vr-hud').setAttribute('value', `KEYS: ${cKeys}/${tKeys} | AMULET: ${window.GameState.amulets} | ${timeStr}`);
+
+        document.querySelectorAll('.collectible-amulet').forEach((amEl) => {
+          if (amEl.getAttribute('visible') === false) return;
+          const aPos = amEl.object3D.position;
+          const dist = Math.hypot(pPos.x - aPos.x, (pPos.y + 1.1) - aPos.y, pPos.z - aPos.z);
+          if (dist < 1.85) {
+            amEl.setAttribute('visible', false);
+            window.GameState.amulets++;
+            HorrorAudio.playAmuletPickup();
+            document.querySelector('#hud-amulets').textContent = `สร้อยพระ: ${window.GameState.amulets} เส้น`;
+
+            const promptEl = document.querySelector('#interact-prompt');
+            promptEl.textContent = `📿 เก็บสร้อยพระแล้ว! (มี ${window.GameState.amulets} เส้น — กันผีจับได้ 1 ครั้ง/เส้น)`;
+            promptEl.classList.remove('hidden');
+            setTimeout(() => promptEl.classList.add('hidden'), 2200);
+          }
+        });
 
         for (const d of INTERACTIVE_DRAWERS) {
           if (d.isOpen && d.trayGroup.position.z < 0.45) {
@@ -1346,7 +1429,7 @@
               document.querySelector('#hud-keys').textContent = `กุญแจ: ${c} / ${t} ดอก`;
 
               const promptEl = document.querySelector('#interact-prompt');
-              promptEl.textContent = c >= t ? 'เก็บกุญแจครบแล้ว!! รีบวิ่งหนีออกประตูหน้าบ้าน (ผีคลุ้มคลั่งแล้ว!)' : `พบกุญแจ!! (${c}/${t}) ผีเริ่มเร็วขึ้น!`;
+              promptEl.textContent = c >= t ? 'เก็บกุญแจครบ 3 ดอกแล้ว!! รีบวิ่งหนีออกประตูหน้าบ้าน!' : `พบกุญแจ!! (${c}/${t}) ผีเริ่มเร็วขึ้น!`;
               promptEl.classList.remove('hidden');
               setTimeout(() => promptEl.classList.add('hidden'), 2600);
 
@@ -1367,7 +1450,6 @@
           this.triggerEnd(true, ''); return;
         }
 
-        // ความเร็วผีเพิ่มขึ้นตามจำนวนกุญแจ (ความยากไต่ระดับ)
         const speedMult = 1 + window.GameState.keysCollected * 0.16;
         let minGhostDist = 99;
         const safePos = new THREE.Vector3(0, 0, -22.0);
@@ -1376,67 +1458,82 @@
         if (krasue) {
           const kPos = krasue.object3D.position;
           const dist = pPos.distanceTo(kPos);
-          if (!inSafeZone) minGhostDist = Math.min(minGhostDist, dist);
+          if (!inSafeZone && this.stun.krasue <= 0) minGhostDist = Math.min(minGhostDist, dist);
 
-          if (!inSafeZone && dist < 12.0 && pPos.y < 2.2) {
-            const dir = new THREE.Vector3().subVectors(pPos, kPos);
-            dir.y = (pPos.y + 1.55) - kPos.y; dir.normalize();
-            const next = kPos.clone().addScaledVector(dir, 2.55 * speedMult * dt);
-            if (Math.hypot(next.x - safePos.x, next.z - safePos.z) > 3.1) kPos.copy(next);
-            krasue.object3D.lookAt(pPos.x, pPos.y + 1.55, pPos.z);
-          } else {
-            this.krasueAngle += dt * 0.5 * speedMult;
-            const tx = Math.cos(this.krasueAngle) * 7.2, tz = -11.5 + Math.sin(this.krasueAngle * 1.4) * 7.5;
-            kPos.x += (tx - kPos.x) * dt * 1.1; kPos.z += (tz - kPos.z) * dt * 1.1;
-            kPos.y = 1.65 + Math.sin(time * 0.004) * 0.25;
-            krasue.object3D.lookAt(tx, kPos.y, tz);
+          if (this.stun.krasue <= 0) {
+            if (!inSafeZone && dist < 12.0 && pPos.y < 2.2) {
+              const dir = new THREE.Vector3().subVectors(pPos, kPos);
+              dir.y = (pPos.y + 1.55) - kPos.y; dir.normalize();
+              const next = kPos.clone().addScaledVector(dir, 2.55 * speedMult * dt);
+              if (Math.hypot(next.x - safePos.x, next.z - safePos.z) > 3.1) kPos.copy(next);
+              krasue.object3D.lookAt(pPos.x, pPos.y + 1.55, pPos.z);
+            } else {
+              this.krasueAngle += dt * 0.5 * speedMult;
+              const tx = Math.cos(this.krasueAngle) * 7.2, tz = -11.5 + Math.sin(this.krasueAngle * 1.4) * 7.5;
+              kPos.x += (tx - kPos.x) * dt * 1.1; kPos.z += (tz - kPos.z) * dt * 1.1;
+              kPos.y = 1.65 + Math.sin(time * 0.004) * 0.25;
+              krasue.object3D.lookAt(tx, kPos.y, tz);
+            }
+            if (!inSafeZone && dist < 1.3 && window.GameState.shieldTimer <= 0) {
+              if (window.GameState.amulets > 0) this.useAmuletProtection('krasue', krasue, pPos, 'ผีกระสือ');
+              else { this.triggerEnd(false, 'คุณโดน "ผีกระสือ" กินตับไตไส้พุง!'); return; }
+            }
           }
-          if (!inSafeZone && dist < 1.3) { this.triggerEnd(false, 'คุณโดน "ผีกระสือ" กินตับไตไส้พุง!'); return; }
         }
 
         const nangram = document.querySelector('#ghost-nangram');
         if (nangram) {
           const nPos = nangram.object3D.position;
           const dist = pPos.distanceTo(nPos);
-          minGhostDist = Math.min(minGhostDist, dist);
+          if (this.stun.nangram <= 0) minGhostDist = Math.min(minGhostDist, dist);
 
-          cam.object3D.getWorldQuaternion(this.quat);
-          this.camForward.set(0, 0, -1).applyQuaternion(this.quat).normalize();
-          this.toGhost.set(nPos.x - pPos.x, (nPos.y + 1.4) - (pPos.y + 1.6), nPos.z - pPos.z).normalize();
-          const lookingAtHer = this.camForward.dot(this.toGhost) > 0.72 && dist < 15;
+          if (this.stun.nangram <= 0) {
+            cam.object3D.getWorldQuaternion(this.quat);
+            this.camForward.set(0, 0, -1).applyQuaternion(this.quat).normalize();
+            this.toGhost.set(nPos.x - pPos.x, (nPos.y + 1.4) - (pPos.y + 1.6), nPos.z - pPos.z).normalize();
+            const lookingAtHer = this.camForward.dot(this.toGhost) > 0.72 && dist < 15;
 
-          if (!lookingAtHer && pPos.y >= 2.2 && dist < 18) {
-            const dir = new THREE.Vector3(pPos.x - nPos.x, 0, pPos.z - nPos.z).normalize();
-            nPos.addScaledVector(dir, 2.8 * speedMult * dt);
-            nPos.y = 3.65 + Math.sin(time * 0.005) * 0.08;
-            nangram.object3D.lookAt(pPos.x, nPos.y, pPos.z);
-            if (dist < 10) HorrorAudio.playGhostCue('nangram');
-          } else {
-            nangram.object3D.lookAt(pPos.x, nPos.y, pPos.z);
+            if (!lookingAtHer && pPos.y >= 2.2 && dist < 18) {
+              const dir = new THREE.Vector3(pPos.x - nPos.x, 0, pPos.z - nPos.z).normalize();
+              nPos.addScaledVector(dir, 2.8 * speedMult * dt);
+              nPos.y = 3.65 + Math.sin(time * 0.005) * 0.08;
+              nangram.object3D.lookAt(pPos.x, nPos.y, pPos.z);
+              if (dist < 10) HorrorAudio.playGhostCue('nangram');
+            } else {
+              nangram.object3D.lookAt(pPos.x, nPos.y, pPos.z);
+            }
+            if (dist < 1.3 && pPos.y >= 2.2 && window.GameState.shieldTimer <= 0) {
+              if (window.GameState.amulets > 0) this.useAmuletProtection('nangram', nangram, pPos, 'ผีนางรำ');
+              else { this.triggerEnd(false, 'คุณโดน "ผีนางรำ" หักคอตายบนชั้น 2!'); return; }
+            }
           }
-          if (dist < 1.3 && pPos.y >= 2.2) { this.triggerEnd(false, 'คุณโดน "ผีนางรำ" หักคอตายบนชั้น 2!'); return; }
         }
 
         const pret = document.querySelector('#ghost-pret');
         if (pret) {
           const prPos = pret.object3D.position;
           const dist2D = Math.hypot(pPos.x - prPos.x, pPos.z - prPos.z);
-          if (!inSafeZone) minGhostDist = Math.min(minGhostDist, dist2D);
+          if (!inSafeZone && this.stun.pret <= 0) minGhostDist = Math.min(minGhostDist, dist2D);
 
-          const playerOutside = pPos.x < -10.2 || pPos.x > 10.2 || pPos.z > -3.8 || pPos.z < -24.2;
-          if (playerOutside && dist2D < 19 && pPos.y < 1.5) {
-            const dir = new THREE.Vector3(pPos.x - prPos.x, 0, pPos.z - prPos.z).normalize();
-            const next = prPos.clone().addScaledVector(dir, 2.45 * speedMult * dt);
-            if (next.x < -10.8 || next.x > 10.8 || next.z > -3.0 || next.z < -25.0) prPos.copy(next);
-            pret.object3D.lookAt(pPos.x, 0, pPos.z);
-            if (dist2D < 14) HorrorAudio.playGhostCue('pret');
-          } else {
-            this.pretAngle += dt * 0.25 * speedMult;
-            const tx = Math.sin(this.pretAngle) * 13.5, tz = -14.0 + Math.cos(this.pretAngle) * 13.0;
-            prPos.x += (tx - prPos.x) * dt * 0.7; prPos.z += (tz - prPos.z) * dt * 0.7;
-            pret.object3D.lookAt(tx, 0, tz);
+          if (this.stun.pret <= 0) {
+            const playerOutside = pPos.x < -10.2 || pPos.x > 10.2 || pPos.z > -3.8 || pPos.z < -24.2;
+            if (playerOutside && dist2D < 19 && pPos.y < 1.5) {
+              const dir = new THREE.Vector3(pPos.x - prPos.x, 0, pPos.z - prPos.z).normalize();
+              const next = prPos.clone().addScaledVector(dir, 2.45 * speedMult * dt);
+              if (next.x < -10.8 || next.x > 10.8 || next.z > -3.0 || next.z < -25.0) prPos.copy(next);
+              pret.object3D.lookAt(pPos.x, 0, pPos.z);
+              if (dist2D < 14) HorrorAudio.playGhostCue('pret');
+            } else {
+              this.pretAngle += dt * 0.25 * speedMult;
+              const tx = Math.sin(this.pretAngle) * 13.5, tz = -14.0 + Math.cos(this.pretAngle) * 13.0;
+              prPos.x += (tx - prPos.x) * dt * 0.7; prPos.z += (tz - prPos.z) * dt * 0.7;
+              pret.object3D.lookAt(tx, 0, tz);
+            }
+            if (playerOutside && dist2D < 1.55 && pPos.y < 1.5 && window.GameState.shieldTimer <= 0) {
+              if (window.GameState.amulets > 0) this.useAmuletProtection('pret', pret, pPos, 'ผีเปรต');
+              else { this.triggerEnd(false, 'คุณโดน "ผีเปรต" คว้าตัวจากความมืด!'); return; }
+            }
           }
-          if (playerOutside && dist2D < 1.55 && pPos.y < 1.5) { this.triggerEnd(false, 'คุณโดน "ผีเปรต" คว้าตัวจากความมืด!'); return; }
         }
 
         const warnEl = document.querySelector('#warning-text');
@@ -1473,6 +1570,17 @@
       window.GameState.started = true;
     }
 
+    function openGuideModal() {
+      if (!window.GameState.started || window.GameState.ended) return;
+      window.GameState.paused = true;
+      document.querySelector('#guide-modal').classList.remove('hidden');
+    }
+
+    function closeGuideModal() {
+      window.GameState.paused = false;
+      document.querySelector('#guide-modal').classList.add('hidden');
+    }
+
     function toggleMobileControls() {
       const mc = document.querySelector('#mobile-controls');
       if (mc) mc.classList.toggle('hidden');
@@ -1486,19 +1594,59 @@
 </head>
 <body>
   <div id="danger-vignette"></div>
+  <div id="holy-flash"></div>
 
   <div id="start-screen" class="screen-overlay">
     <h1>คฤหาสน์ผีสิง 2 ชั้น VR</h1>
-    <p>
-      คฤหาสน์เก่าแก่รกร้าง 2 ชั้น (8 ห้อง + โถงบันไดหมุน) เต็มไปด้วยความมืดและวิญญาณอาฆาต<br />
-      จงสำรวจ <strong>เปิดลิ้นชักตามห้องต่างๆ</strong> เพื่อตามหา <strong>กุญแจ 3 ดอก</strong> และหนีออกทางประตูรั้ว!<br />
-      ยิ่งเก็บกุญแจได้มาก <strong>ผีจะยิ่งโกรธแค้นและไล่เร็วขึ้น!</strong><br /><br />
-      <strong>พื้นที่ปลอดภัย (Safe Zone):</strong> สุดโถงกลางชั้น 1 มี <em>ดวงไฟศักดิ์สิทธิ์ติดตลอดเวลา</em> ผีเข้าใกล้ไม่ได้<br />
-      <strong>PC:</strong> W A S D เดิน | Shift วิ่ง | <strong>E / คลิก</strong> เปิดลิ้นชัก | ลากเมาส์หันมอง<br />
-      <strong>มือถือ:</strong> ใช้จอยซ้ายเดิน | ปุ่มขวากดวิ่ง/เปิดลิ้นชัก | ปัดจอหันมอง<br />
-      <strong>VR:</strong> ก้านโยกซ้ายเดิน | ไกปืนขวาวิ่ง | ไกปืนซ้ายเปิดลิ้นชัก
-    </p>
+    <div class="guide-box">
+      <h3>🎯 วิธีเล่นให้ชนะ (How to Win)</h3>
+      <ul>
+        <li>สำรวจห้องทั้ง <strong>2 ชั้น (8 ห้อง)</strong> และเดินเข้าไปใกล้ตู้ลิ้นชัก กด <strong>[E] / คลิก / ปุ่มเปิดลิ้นชัก</strong> เพื่อเปิดหากุญแจ (มีลิ้นชักหลอกที่ว่างเปล่า!)</li>
+        <li>รวบรวม <strong>กุญแจให้ครบ 3 ดอก</strong> (ห้องรับแขก, ห้องครัว, และห้องพระชั้น 2)</li>
+        <li>เมื่อได้ครบ 3 ดอก ประตูรั้วหน้าบ้านจะเปลี่ยนเป็น <strong>สีเขียว (ปลดล็อก)</strong> ให้รีบวิ่งออกจากประตูรั้วเพื่อชนะเกม!</li>
+      </ul>
+      <h3>📿 ไอเทมตัวช่วย: สร้อยพระ</h3>
+      <ul>
+        <li>เก็บ <strong>สร้อยพระเรืองแสงสีทอง</strong> ที่วางอยู่ทั่วบ้านและป่ากล้วย</li>
+        <li><strong>ใช้ป้องกันตัวได้ 1 ครั้งต่อ 1 เส้น:</strong> หากโดนผีจับตัว สร้อยพระจะสลายไปทันทีและผลักผีถอยหนี 3.5 วินาที (ต้องรีบหาเก็บเส้นใหม่เพิ่ม!)</li>
+      </ul>
+      <h3>👻 ไกด์เอาตัวรอดจากผี 3 ตน</h3>
+      <ul>
+        <li><strong>ผีกระสือ (ชั้น 1):</strong> วิ่งหนีไปหลบใน <strong>Safe Zone (ดวงไฟสีทองสุดโถงชั้น 1)</strong> ผีเข้าใกล้ไม่ได้</li>
+        <li><strong>ผีนางรำ (ชั้น 2):</strong> <em>ห้ามหันหลังให้!</em> ให้ส่องไฟฉายมองตรงๆ นางจะหยุดนิ่ง แล้วค่อยๆ เดินถอยหลังหนีลงบันไดหมุน</li>
+        <li><strong>ผีเปรต (นอกบ้าน):</strong> จะไล่ล่าเมื่อคุณอยู่นอกตัวบ้าน เก็บกุญแจในบ้านให้ครบก่อนแล้วค่อยกดวิ่งรวดเดียวออกประตู</li>
+      </ul>
+      <h3>🕹️ การบังคับ</h3>
+      <ul>
+        <li><strong>PC:</strong> <code>W A S D</code> เดิน | <code>Shift</code> วิ่ง | <code>E</code> หรือ <strong>คลิก</strong> เปิดลิ้นชัก | ลากเมาส์หันมอง</li>
+        <li><strong>มือถือ:</strong> จอยซ้ายเดิน | ปัดจอหันมอง | ปุ่มขวา <strong>เปิดลิ้นชัก / วิ่ง</strong></li>
+        <li><strong>แว่น VR:</strong> ก้านโยกซ้ายเดิน | ไกปืนซ้ายเปิดลิ้นชัก | ไกปืนขวาวิ่ง</li>
+      </ul>
+    </div>
     <button class="btn" onclick="startGame()">เข้าสู่คฤหาสน์</button>
+  </div>
+
+  <div id="guide-modal" class="screen-overlay hidden">
+    <h1>📖 คู่มือเอาตัวรอด</h1>
+    <div class="guide-box">
+      <h3>เป้าหมาย</h3>
+      <ul>
+        <li>เปิดลิ้นชักตามห้องต่างๆ เพื่อหากุญแจ <strong>3 ดอก</strong> แล้ววิ่งหนีออกประตูรั้วหน้าบ้าน</li>
+        <li>ยิ่งได้กุญแจเยอะ <strong>ผีจะยิ่งไล่เร็วขึ้น</strong></li>
+      </ul>
+      <h3>ตัวช่วยเอาตัวรอด</h3>
+      <ul>
+        <li><strong>Safe Zone (สุดโถงชั้น 1):</strong> ดวงไฟสีทองติดตลอดเวลา เข้าไปพักฟื้นแรงวิ่งได้ ผีเข้าไม่ได้</li>
+        <li><strong>สร้อยพระ (เก็บได้ทุกที่):</strong> กันผีจับได้ 1 ครั้ง/เส้น แล้วจะสลายไป ต้องเก็บใหม่เรื่อยๆ</li>
+      </ul>
+      <h3>วิธีรับมือผี</h3>
+      <ul>
+        <li><strong>ผีกระสือ (ชั้น 1):</strong> หนีเข้า Safe Zone หรือหลบตามห้อง</li>
+        <li><strong>ผีนางรำ (ชั้น 2):</strong> ส่องไฟมองหน้านางตรงๆ เพื่อหยุดนางไว้ ห้ามหันหลังวิ่งหนีตรงๆ</li>
+        <li><strong>ผีเปรต (นอกบ้าน):</strong> กดวิ่ง (Shift) ฝ่าออกไปประตูทางออกเมื่อได้กุญแจครบแล้ว</li>
+      </ul>
+    </div>
+    <button class="btn" style="background:#1c7a32; border-color:#44ff66;" onclick="closeGuideModal()">กลับเข้าเกม</button>
   </div>
 
   <div id="gameover-screen" class="screen-overlay hidden">
@@ -1519,20 +1667,22 @@
       <span id="hud-keys" style="font-weight:bold; color:#ffd700;">กุญแจ: 0 / 3 ดอก</span>
       <span id="hud-timer" style="color:#d6e4ff; font-weight:bold;">เวลา: 00:00</span>
     </div>
+    <div id="hud-amulets" style="color:#ffdf77; font-weight:bold; margin-top:2px;">สร้อยพระ: 0 เส้น</div>
     <div style="font-size:12px; margin-top:4px;">แรงวิ่ง (Shift):</div>
     <div class="bar-bg"><div id="stamina-bar"></div></div>
     <div id="safe-badge">อยู่ใน Safe Zone (ผีเข้าไม่ได้)</div>
+    <div id="shield-badge">✨ เกราะสร้อยพระคุ้มครองชั่วคราว!</div>
     <div id="warning-text"></div>
   </div>
 
   <div id="top-controls">
+    <button class="mini-btn" onclick="openGuideModal()">📖 วิธีเล่น</button>
     <button id="audio-btn" class="mini-btn" onclick="HorrorAudio.toggleMute()">🔊 เสียง: เปิด</button>
     <button class="mini-btn" onclick="toggleMobileControls()">🕹️ จอยมือถือ</button>
   </div>
 
   <div id="interact-prompt" class="hidden"></div>
 
-  <!-- จอยควบคุมบนมือถือ -->
   <div id="mobile-controls" class="hidden">
     <div id="joy-base"><div id="joy-knob"></div></div>
     <div id="mobile-actions">
@@ -1558,6 +1708,31 @@
     <a-entity light="type: point; color: #ffd9a0; intensity: 0.65; distance: 9" position="-6.8 3.1 -20.0"></a-entity>
     <a-entity light="type: point; color: #ffd9a0; intensity: 0.65; distance: 9" position="-6.5 6.6 -8.0"></a-entity>
     <a-entity light="type: point; color: #ffd9a0; intensity: 0.65; distance: 9" position="6.5 6.6 -8.0"></a-entity>
+
+    <a-entity class="collectible-amulet" position="2.0 1.1 -5.2" amulet-mesh
+              animation="property: rotation; to: 0 360 0; loop: true; dur: 2200; easing: linear">
+      <a-entity light="type: point; color: #ffdd66; intensity: 0.75; distance: 2.5"></a-entity>
+    </a-entity>
+    <a-entity class="collectible-amulet" position="6.8 1.15 -7.2" amulet-mesh
+              animation="property: rotation; to: 0 360 0; loop: true; dur: 2200; easing: linear">
+      <a-entity light="type: point; color: #ffdd66; intensity: 0.75; distance: 2.5"></a-entity>
+    </a-entity>
+    <a-entity class="collectible-amulet" position="7.5 1.1 -22.2" amulet-mesh
+              animation="property: rotation; to: 0 360 0; loop: true; dur: 2200; easing: linear">
+      <a-entity light="type: point; color: #ffdd66; intensity: 0.75; distance: 2.5"></a-entity>
+    </a-entity>
+    <a-entity class="collectible-amulet" position="-7.4 4.7 -6.2" amulet-mesh
+              animation="property: rotation; to: 0 360 0; loop: true; dur: 2200; easing: linear">
+      <a-entity light="type: point; color: #ffdd66; intensity: 0.75; distance: 2.5"></a-entity>
+    </a-entity>
+    <a-entity class="collectible-amulet" position="6.8 4.7 -6.2" amulet-mesh
+              animation="property: rotation; to: 0 360 0; loop: true; dur: 2200; easing: linear">
+      <a-entity light="type: point; color: #ffdd66; intensity: 0.75; distance: 2.5"></a-entity>
+    </a-entity>
+    <a-entity class="collectible-amulet" position="-11.5 1.1 -9.5" amulet-mesh
+              animation="property: rotation; to: 0 360 0; loop: true; dur: 2200; easing: linear">
+      <a-entity light="type: point; color: #ffdd66; intensity: 0.75; distance: 2.5"></a-entity>
+    </a-entity>
 
     <a-entity id="safe-zone" position="0 0 -22.0">
       <a-sphere position="0 3.3 0" radius="0.13" material="color: #fff6cc; emissive: #ffdd66; emissiveIntensity: 2.2"></a-sphere>
@@ -1629,7 +1804,7 @@
           <a-cone position="0 0 -4.2" rotation="-90 0 0" radius-bottom="2.6" radius-top="0.06" height="8.4"
                   material="color: #fff6dc; opacity: 0.025; transparent: true; depthWrite: false"></a-cone>
         </a-entity>
-        <a-text id="vr-hud" value="KEYS: 0/3 | 00:00" position="-0.55 0.38 -1" color="#ffd700" width="1.2"></a-text>
+        <a-text id="vr-hud" value="KEYS: 0/3 | AMULET: 0 | 00:00" position="-0.55 0.38 -1" color="#ffd700" width="1.15"></a-text>
         <a-text id="vr-prompt" value="" position="0 -0.32 -1" align="center" color="#ffdd55" width="1.2"></a-text>
       </a-camera>
       <a-entity id="left-hand" laser-controls="hand: left"></a-entity>
