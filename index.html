@@ -2,27 +2,37 @@
 <html lang="th">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Thai Haunted Mansion VR - คฤหาสน์ผีสิง 2 ชั้น</title>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/aframe/1.8.0/aframe-v1.8.0.min.js"></script>
   <style>
-    * { box-sizing: border-box; }
+    * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
     body { margin: 0; overflow: hidden; font-family: 'Segoe UI', Tahoma, sans-serif; background: #000; }
+
+    #danger-vignette {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 880;
+      background: radial-gradient(circle, rgba(0,0,0,0) 48%, rgba(180, 0, 0, 0.78) 100%);
+      opacity: 0;
+      transition: opacity 0.15s ease;
+    }
 
     #hud-overlay {
       position: fixed;
-      top: 15px;
-      left: 15px;
+      top: 14px;
+      left: 14px;
       color: #f5e6c8;
-      background: rgba(10, 6, 6, 0.82);
-      padding: 12px 18px;
+      background: rgba(10, 6, 6, 0.84);
+      padding: 12px 16px;
       border-radius: 10px;
       border: 1px solid #6e2b2b;
       z-index: 900;
       pointer-events: none;
       font-size: 14px;
-      line-height: 1.55;
-      min-width: 260px;
+      line-height: 1.5;
+      min-width: 240px;
     }
     .bar-bg {
       width: 100%;
@@ -32,30 +42,100 @@
       margin-top: 4px;
       overflow: hidden;
     }
-    #stamina-bar {
-      width: 100%;
-      height: 100%;
-      background: #d9a441;
-      transition: width 0.1s linear;
-    }
-    #warning-text { color: #ff4444; font-weight: bold; margin-top: 4px; min-height: 20px; }
+    #stamina-bar { width: 100%; height: 100%; background: #d9a441; transition: width 0.1s linear; }
+    #warning-text { color: #ff4444; font-weight: bold; margin-top: 4px; min-height: 18px; }
     #safe-badge { color: #44ff88; font-weight: bold; display: none; margin-top: 4px; }
+
+    /* ปุ่มมุมขวาบน (เปิด/ปิดเสียง และ จอยมือถือ) */
+    #top-controls {
+      position: fixed;
+      top: 14px;
+      right: 14px;
+      display: flex;
+      gap: 8px;
+      z-index: 950;
+    }
+    .mini-btn {
+      background: rgba(18, 12, 12, 0.85);
+      color: #f5e6c8;
+      border: 1px solid #6e452b;
+      border-radius: 8px;
+      padding: 8px 12px;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    .mini-btn:hover { background: rgba(50, 22, 22, 0.95); }
 
     #interact-prompt {
       position: fixed;
-      bottom: 18%;
+      bottom: 20%;
       left: 50%;
       transform: translateX(-50%);
-      background: rgba(0, 0, 0, 0.82);
+      background: rgba(0, 0, 0, 0.85);
       color: #ffd700;
-      padding: 10px 22px;
+      padding: 10px 20px;
       border-radius: 8px;
       border: 1px solid #b88a2e;
-      font-size: 16px;
+      font-size: 15px;
       font-weight: bold;
       z-index: 910;
       pointer-events: none;
+      text-align: center;
     }
+
+    /* จอยบนมือถือ */
+    #mobile-controls {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 920;
+    }
+    #joy-base {
+      position: fixed;
+      bottom: 28px;
+      left: 28px;
+      width: 120px;
+      height: 120px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.12);
+      border: 2px solid rgba(255, 220, 150, 0.45);
+      pointer-events: auto;
+      touch-action: none;
+    }
+    #joy-knob {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 48px;
+      height: 48px;
+      margin: -24px 0 0 -24px;
+      border-radius: 50%;
+      background: rgba(255, 210, 110, 0.75);
+      box-shadow: 0 0 10px rgba(0,0,0,0.6);
+    }
+    #mobile-actions {
+      position: fixed;
+      bottom: 32px;
+      right: 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      pointer-events: auto;
+      touch-action: none;
+    }
+    .mob-btn {
+      width: 82px;
+      height: 54px;
+      border-radius: 12px;
+      border: 2px solid #d49a45;
+      background: rgba(30, 14, 14, 0.78);
+      color: #ffe6b3;
+      font-weight: bold;
+      font-size: 14px;
+      cursor: pointer;
+      touch-action: none;
+    }
+    .mob-btn:active { background: #8c2222; }
 
     .screen-overlay {
       position: fixed;
@@ -69,23 +149,24 @@
       text-align: center;
       padding: 24px;
       z-index: 1000;
+      overflow-y: auto;
     }
     .screen-overlay h1 {
-      font-size: 2.3rem;
+      font-size: 2.1rem;
       color: #e03c3c;
       margin-bottom: 10px;
       text-shadow: 0 0 18px rgba(255, 0, 0, 0.65);
     }
     .screen-overlay p {
       max-width: 640px;
-      line-height: 1.7;
-      font-size: 0.98rem;
+      line-height: 1.65;
+      font-size: 0.95rem;
       color: #d6c8b8;
     }
     .btn {
-      margin-top: 20px;
+      margin-top: 18px;
       padding: 14px 36px;
-      font-size: 1.15rem;
+      font-size: 1.12rem;
       font-weight: bold;
       color: #fff;
       background: #8c1616;
@@ -99,7 +180,7 @@
   </style>
 
   <script>
-    // ==================== 1. Procedural Textures & BumpMaps 512x512 สมจริง ====================
+    // ==================== 1. Procedural Textures & BumpMaps ====================
     const texCache = {};
     function makeCanvasTex(key, size, drawFn, rx = 1, ry = 1) {
       const fullKey = `${key}_${rx}_${ry}`;
@@ -125,17 +206,12 @@
             ctx.fillStyle = `rgb(${64 + shade}, ${38 + shade*0.6}, ${22 + shade*0.4})`;
             ctx.fillRect(0, y, s, 61);
             ctx.fillStyle = '#1c0f08'; ctx.fillRect(0, y + 61, s, 3);
-            // เสี้ยนไม้และตาไม้
             for (let i = 0; i < 65; i++) {
               ctx.fillStyle = Math.random() > 0.5 ? 'rgba(0,0,0,0.16)' : 'rgba(120,75,45,0.12)';
               ctx.fillRect(Math.random()*s, y + Math.random()*58, 20 + Math.random()*80, 2);
             }
             ctx.fillStyle = '#140a04';
             ctx.beginPath(); ctx.arc(30 + Math.random()*(s-60), y + 30, 5 + Math.random()*5, 0, Math.PI*2); ctx.fill();
-          }
-          for (let i = 0; i < 14; i++) {
-            ctx.fillStyle = 'rgba(20, 34, 14, 0.2)';
-            ctx.beginPath(); ctx.arc(Math.random()*s, Math.random()*s, 20 + Math.random()*45, 0, Math.PI*2); ctx.fill();
           }
         }, rx, ry);
       }
@@ -154,12 +230,10 @@
       if (type === 'old_wall') {
         return makeCanvasTex('old_wall', 512, (ctx, s) => {
           ctx.fillStyle = '#574f42'; ctx.fillRect(0, 0, s, s);
-          // วอลเปเปอร์เก่าลอกเห็นปูนด้านใน
           for (let i = 0; i < 45; i++) {
             ctx.fillStyle = Math.random() > 0.5 ? 'rgba(38, 33, 27, 0.35)' : 'rgba(105, 96, 80, 0.28)';
             ctx.beginPath(); ctx.arc(Math.random()*s, Math.random()*s, 18 + Math.random()*55, 0, Math.PI*2); ctx.fill();
           }
-          // คราบน้ำฝนซึมจากเพดาน + รอยแตก
           for (let i = 0; i < 16; i++) {
             const x = Math.random()*s;
             const g = ctx.createLinearGradient(x, 0, x, 180 + Math.random()*220);
@@ -178,15 +252,9 @@
       if (type === 'tile') {
         return makeCanvasTex('tile', 256, (ctx, s) => {
           ctx.fillStyle = '#686e65'; ctx.fillRect(0, 0, s, s);
-          for (let y = 0; y < s; y += 32) {
-            for (let x = 0; x < s; x += 32) {
-              ctx.fillStyle = ((x+y)/32)%2 === 0 ? '#777d73' : '#565c53';
-              ctx.fillRect(x+1, y+1, 30, 30);
-            }
-          }
-          for (let i = 0; i < 20; i++) {
-            ctx.fillStyle = 'rgba(35, 28, 16, 0.3)';
-            ctx.beginPath(); ctx.arc(Math.random()*s, Math.random()*s, 8 + Math.random()*20, 0, Math.PI*2); ctx.fill();
+          for (let y = 0; y < s; y += 32) for (let x = 0; x < s; x += 32) {
+            ctx.fillStyle = ((x+y)/32)%2 === 0 ? '#777d73' : '#565c53';
+            ctx.fillRect(x+1, y+1, 30, 30);
           }
         }, rx, ry);
       }
@@ -195,10 +263,6 @@
           ctx.fillStyle = '#4a1818'; ctx.fillRect(0, 0, s, s);
           ctx.strokeStyle = '#9c7838'; ctx.lineWidth = 8; ctx.strokeRect(14, 14, s-28, s-28);
           ctx.strokeStyle = '#754e24'; ctx.lineWidth = 3; ctx.strokeRect(28, 28, s-56, s-56);
-          for (let i = 0; i < 25; i++) {
-            ctx.fillStyle = 'rgba(20, 15, 10, 0.35)';
-            ctx.beginPath(); ctx.arc(Math.random()*s, Math.random()*s, 10 + Math.random()*25, 0, Math.PI*2); ctx.fill();
-          }
         });
       }
       if (type === 'mirror_cracked') {
@@ -206,17 +270,13 @@
           const g = ctx.createLinearGradient(0, 0, s, s);
           g.addColorStop(0, '#78858a'); g.addColorStop(0.5, '#99a8ad'); g.addColorStop(1, '#586469');
           ctx.fillStyle = g; ctx.fillRect(0, 0, s, s);
-          // รอยแตกร้าวใยแมงมุมบนกระจก
           const cx = 148, cy = 110;
           ctx.strokeStyle = 'rgba(25, 30, 32, 0.85)'; ctx.lineWidth = 2;
           for (let i = 0; i < 14; i++) {
             const ang = (i / 14) * Math.PI * 2 + (Math.random()-0.5)*0.2;
-            ctx.beginPath(); ctx.moveTo(cx, cy);
-            ctx.lineTo(cx + Math.cos(ang)*160, cy + Math.sin(ang)*160); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + Math.cos(ang)*160, cy + Math.sin(ang)*160); ctx.stroke();
           }
-          [24, 52, 90].forEach(r => {
-            ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI*2); ctx.stroke();
-          });
+          [24, 52, 90].forEach(r => { ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI*2); ctx.stroke(); });
         });
       }
       if (type === 'cobweb') {
@@ -227,9 +287,7 @@
             const a = (i / 8) * (Math.PI / 2);
             ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(Math.cos(a)*s, Math.sin(a)*s); ctx.stroke();
           }
-          for (let r = 35; r < s; r += 35) {
-            ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI / 2); ctx.stroke();
-          }
+          for (let r = 35; r < s; r += 35) { ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI / 2); ctx.stroke(); }
         });
       }
       if (type === 'ground') {
@@ -247,34 +305,24 @@
           grad.addColorStop(0, '#968369'); grad.addColorStop(1, '#33281d');
           ctx.fillStyle = grad; ctx.fillRect(0, 0, s, s);
           const drawPerson = (px, py, scale, creepEyes) => {
-            ctx.fillStyle = '#241c17';
-            ctx.beginPath(); ctx.ellipse(px, py + 58*scale, 34*scale, 46*scale, 0, 0, Math.PI*2); ctx.fill();
-            ctx.fillStyle = '#b5a38b';
-            ctx.beginPath(); ctx.ellipse(px, py, 22*scale, 28*scale, 0, 0, Math.PI*2); ctx.fill();
-            ctx.fillStyle = '#1a1410';
-            ctx.beginPath(); ctx.arc(px, py - 10*scale, 23*scale, Math.PI, Math.PI*2); ctx.fill();
+            ctx.fillStyle = '#241c17'; ctx.beginPath(); ctx.ellipse(px, py + 58*scale, 34*scale, 46*scale, 0, 0, Math.PI*2); ctx.fill();
+            ctx.fillStyle = '#b5a38b'; ctx.beginPath(); ctx.ellipse(px, py, 22*scale, 28*scale, 0, 0, Math.PI*2); ctx.fill();
+            ctx.fillStyle = '#1a1410'; ctx.beginPath(); ctx.arc(px, py - 10*scale, 23*scale, Math.PI, Math.PI*2); ctx.fill();
             ctx.fillStyle = creepEyes ? '#1a0000' : '#111';
             ctx.beginPath(); ctx.arc(px - 8*scale, py - 2*scale, 3.5*scale, 0, Math.PI*2); ctx.fill();
             ctx.beginPath(); ctx.arc(px + 8*scale, py - 2*scale, 3.5*scale, 0, Math.PI*2); ctx.fill();
-            if (creepEyes) {
-              ctx.fillStyle = '#ee2222';
-              ctx.fillRect(px - 8*scale, py - 3*scale, 2.5, 2.5);
-              ctx.fillRect(px + 8*scale, py - 3*scale, 2.5, 2.5);
-            }
+            if (creepEyes) { ctx.fillStyle = '#ee2222'; ctx.fillRect(px - 8*scale, py - 3*scale, 2.5, 2.5); ctx.fillRect(px + 8*scale, py - 3*scale, 2.5, 2.5); }
           };
           if (type === 'portrait_family') { drawPerson(76, 105, 0.9, false); drawPerson(178, 110, 0.85, true); drawPerson(128, 148, 0.65, false); }
           else if (type === 'portrait_elder') { drawPerson(128, 108, 1.35, true); }
           else { drawPerson(128, 112, 1.25, true); }
-          ctx.strokeStyle = 'rgba(20, 12, 8, 0.45)';
-          for (let i = 0; i < 16; i++) { ctx.beginPath(); ctx.moveTo(Math.random()*s, Math.random()*s); ctx.lineTo(Math.random()*s, Math.random()*s); ctx.stroke(); }
         });
       }
       if (type === 'rot_bump') {
         return makeCanvasTex('rot_bump', 256, (ctx, s) => {
           ctx.fillStyle = '#808080'; ctx.fillRect(0, 0, s, s);
           for (let i = 0; i < 400; i++) {
-            const v = Math.floor(Math.random() * 255);
-            ctx.fillStyle = `rgb(${v},${v},${v})`;
+            const v = Math.floor(Math.random() * 255); ctx.fillStyle = `rgb(${v},${v},${v})`;
             ctx.fillRect(Math.random()*s, Math.random()*s, 2 + Math.random()*6, 6 + Math.random()*24);
           }
         }, rx, ry);
@@ -562,12 +610,62 @@
       }
     });
 
-    // ==================== 3. ระบบเสียง (Web Audio API) ====================
+    // ==================== 3. ระบบเสียงบรรยากาศ + เสียงหลอน (Web Audio API) ====================
     const HorrorAudio = {
-      ctx: null, lastBeat: 0, lastGhostSfx: 0,
+      ctx: null, masterGain: null, muted: false, lastBeat: 0, lastGhostSfx: 0, ambientStarted: false,
       init() {
-        if (!this.ctx) { const AC = window.AudioContext || window.webkitAudioContext; this.ctx = new AC(); }
+        if (!this.ctx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          this.ctx = new AC();
+          this.masterGain = this.ctx.createGain();
+          this.masterGain.gain.value = this.muted ? 0 : 1;
+          this.masterGain.connect(this.ctx.destination);
+        }
         if (this.ctx.state === 'suspended') this.ctx.resume();
+        if (!this.ambientStarted) this.startAmbient();
+      },
+      toggleMute() {
+        this.muted = !this.muted;
+        if (this.masterGain) this.masterGain.gain.value = this.muted ? 0 : 1;
+        const btn = document.querySelector('#audio-btn');
+        if (btn) btn.textContent = this.muted ? '🔇 เสียง: ปิด' : '🔊 เสียง: เปิด';
+      },
+      startAmbient() {
+        if (!this.ctx || this.ambientStarted) return;
+        this.ambientStarted = true;
+        // เสียงลมและบรรยากาศวังเวงต่อเนื่อง (Low Drone)
+        const filter = this.ctx.createBiquadFilter();
+        filter.type = 'lowpass';
+        filter.frequency.value = 180;
+        const ambGain = this.ctx.createGain();
+        ambGain.gain.value = 0.09;
+        filter.connect(ambGain);
+        ambGain.connect(this.masterGain);
+
+        [55, 57.5, 82].forEach((freq) => {
+          const osc = this.ctx.createOscillator();
+          osc.type = 'sawtooth';
+          osc.frequency.value = freq;
+          osc.connect(filter);
+          osc.start();
+        });
+
+        // เสียงไม้ลั่น/เสียงประหลาดสุ่มเป็นระยะ
+        setInterval(() => {
+          if (!this.ctx || this.muted || !window.GameState.started || window.GameState.ended) return;
+          if (Math.random() > 0.55) {
+            const t = this.ctx.currentTime;
+            const osc = this.ctx.createOscillator();
+            const g = this.ctx.createGain();
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(160 + Math.random()*120, t);
+            osc.frequency.exponentialRampToValueAtTime(75, t + 0.45);
+            g.gain.setValueAtTime(0.05, t);
+            g.gain.exponentialRampToValueAtTime(0.001, t + 0.5);
+            osc.connect(g); g.connect(this.masterGain);
+            osc.start(t); osc.stop(t + 0.55);
+          }
+        }, 6500);
       },
       playDrawerOpen() {
         if (!this.ctx) return;
@@ -575,44 +673,44 @@
         const osc = this.ctx.createOscillator(); const g = this.ctx.createGain();
         osc.type = 'sawtooth'; osc.frequency.setValueAtTime(140, t); osc.frequency.linearRampToValueAtTime(85, t + 0.25);
         g.gain.setValueAtTime(0.08, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.28);
-        osc.connect(g); g.connect(this.ctx.destination); osc.start(t); osc.stop(t + 0.3);
+        osc.connect(g); g.connect(this.masterGain); osc.start(t); osc.stop(t + 0.3);
       },
       playKeyPickup() {
         if (!this.ctx) return;
         const now = this.ctx.currentTime;
-        [880, 1320].forEach((freq, i) => {
+        [880, 1320, 1760].forEach((freq, i) => {
           const osc = this.ctx.createOscillator(); const g = this.ctx.createGain();
-          osc.type = 'triangle'; osc.frequency.setValueAtTime(freq, now + i * 0.08);
-          g.gain.setValueAtTime(0.18, now + i * 0.08); g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.08 + 0.35);
-          osc.connect(g); g.connect(this.ctx.destination); osc.start(now + i * 0.08); osc.stop(now + i * 0.08 + 0.36);
+          osc.type = 'triangle'; osc.frequency.setValueAtTime(freq, now + i * 0.07);
+          g.gain.setValueAtTime(0.16, now + i * 0.07); g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.07 + 0.35);
+          osc.connect(g); g.connect(this.masterGain); osc.start(now + i * 0.07); osc.stop(now + i * 0.07 + 0.36);
         });
       },
       playHeartbeat(intensity) {
         if (!this.ctx) return;
         const now = performance.now();
-        if (now - this.lastBeat < Math.max(300, 1000 - intensity * 680)) return;
+        if (now - this.lastBeat < Math.max(280, 950 - intensity * 650)) return;
         this.lastBeat = now;
         const t = this.ctx.currentTime;
         const osc = this.ctx.createOscillator(); const g = this.ctx.createGain();
         osc.type = 'sine'; osc.frequency.setValueAtTime(65, t); osc.frequency.exponentialRampToValueAtTime(28, t + 0.18);
-        g.gain.setValueAtTime(0.15 + intensity * 0.25, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.2);
-        osc.connect(g); g.connect(this.ctx.destination); osc.start(t); osc.stop(t + 0.22);
+        g.gain.setValueAtTime(0.18 + intensity * 0.28, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.2);
+        osc.connect(g); g.connect(this.masterGain); osc.start(t); osc.stop(t + 0.22);
       },
       playGhostCue(type) {
         if (!this.ctx) return;
         const now = performance.now();
-        if (now - this.lastGhostSfx < 3200) return;
+        if (now - this.lastGhostSfx < 3000) return;
         this.lastGhostSfx = now;
         const t = this.ctx.currentTime;
         const osc = this.ctx.createOscillator(); const g = this.ctx.createGain();
         if (type === 'pret') {
-          osc.type = 'sine'; osc.frequency.setValueAtTime(1450, t); osc.frequency.exponentialRampToValueAtTime(680, t + 1.4);
-          g.gain.setValueAtTime(0.001, t); g.gain.linearRampToValueAtTime(0.08, t + 0.25); g.gain.exponentialRampToValueAtTime(0.001, t + 1.5);
-          osc.connect(g); g.connect(this.ctx.destination); osc.start(t); osc.stop(t + 1.55);
+          osc.type = 'sine'; osc.frequency.setValueAtTime(1480, t); osc.frequency.exponentialRampToValueAtTime(660, t + 1.4);
+          g.gain.setValueAtTime(0.001, t); g.gain.linearRampToValueAtTime(0.09, t + 0.25); g.gain.exponentialRampToValueAtTime(0.001, t + 1.5);
+          osc.connect(g); g.connect(this.masterGain); osc.start(t); osc.stop(t + 1.55);
         } else {
           osc.type = 'triangle'; osc.frequency.setValueAtTime(1046, t); osc.frequency.setValueAtTime(987, t + 0.25);
-          g.gain.setValueAtTime(0.07, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.9);
-          osc.connect(g); g.connect(this.ctx.destination); osc.start(t); osc.stop(t + 0.95);
+          g.gain.setValueAtTime(0.08, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.9);
+          osc.connect(g); g.connect(this.masterGain); osc.start(t); osc.stop(t + 0.95);
         }
       },
       playJumpscare() {
@@ -621,15 +719,15 @@
         [105, 114, 466, 740, 1280].forEach((f) => {
           const osc = this.ctx.createOscillator(); const g = this.ctx.createGain();
           osc.type = 'sawtooth'; osc.frequency.setValueAtTime(f, t); osc.frequency.linearRampToValueAtTime(f * 0.62, t + 0.95);
-          g.gain.setValueAtTime(0.16, t); g.gain.exponentialRampToValueAtTime(0.001, t + 1.0);
-          osc.connect(g); g.connect(this.ctx.destination); osc.start(t); osc.stop(t + 1.05);
+          g.gain.setValueAtTime(0.18, t); g.gain.exponentialRampToValueAtTime(0.001, t + 1.0);
+          osc.connect(g); g.connect(this.masterGain); osc.start(t); osc.stop(t + 1.05);
         });
       }
     };
 
-    // ==================== 4. คฤหาสน์ 2 ชั้น 8 ห้อง + เฟอร์นิเจอร์สมจริง + ลิ้นชักกลวง (กุญแจ 3 ดอก) ====================
+    // ==================== 4. คฤหาสน์ 2 ชั้น 8 ห้อง + เฟอร์นิเจอร์สมจริง + ลิ้นชัก (กุญแจ 3 ดอก) ====================
     window.GameState = {
-      started: false, ended: false, keysCollected: 0, totalKeys: 3, stamina: 100
+      started: false, ended: false, keysCollected: 0, totalKeys: 3, stamina: 100, elapsedTime: 0
     };
     const FLOOR1_COLLIDERS = [
       { minX: -19, maxX: -1.5, minZ: 11.75, maxZ: 12.25 },
@@ -722,7 +820,6 @@
           root.add(g);
         }
 
-        // โคมระย้าเก่ากลางโถง
         function addChandelier(x, y, z) {
           const g = new THREE.Group(); g.position.set(x, y, z);
           const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.7, 8), metalMat); rod.position.y = -0.35; g.add(rod);
@@ -735,31 +832,28 @@
           root.add(g);
         }
 
-        // ตู้ลิ้นชักแบบกลวงด้านในสมจริง
         function addDrawerUnit(x, baseY, z, rotY, floor, hasKey) {
           const g = new THREE.Group(); g.position.set(x, baseY, z); g.rotation.y = rotY;
-          // กรอบตู้ซ้าย-ขวา-หลัง-ล่าง-บน (เว้นช่องบนให้ลิ้นชักสไลด์เข้าออกได้จริง)
           const addPart = (px, py, pz, pw, ph, pd, mat) => {
             const m = new THREE.Mesh(new THREE.BoxGeometry(pw, ph, pd), mat); m.position.set(px, py, pz); g.add(m);
           };
-          addPart(0, 0.98, 0, 1.14, 0.06, 0.60, darkWoodMat); // ท็อปโต๊ะ
-          addPart(0, 0.28, 0, 1.10, 0.54, 0.56, darkWoodMat); // ครึ่งล่าง
-          addPart(-0.52, 0.75, 0, 0.06, 0.42, 0.56, darkWoodMat); // ข้างซ้าย
-          addPart(0.52, 0.75, 0, 0.06, 0.42, 0.56, darkWoodMat); // ข้างขวา
-          addPart(0, 0.75, -0.25, 0.98, 0.42, 0.06, darkWoodMat); // แผ่นหลัง
-          addPart(0, 0.42, 0.28, 0.2, 0.04, 0.05, goldMat); // มือจับลิ้นชักล่าง
+          addPart(0, 0.98, 0, 1.14, 0.06, 0.60, darkWoodMat);
+          addPart(0, 0.28, 0, 1.10, 0.54, 0.56, darkWoodMat);
+          addPart(-0.52, 0.75, 0, 0.06, 0.42, 0.56, darkWoodMat);
+          addPart(0.52, 0.75, 0, 0.06, 0.42, 0.56, darkWoodMat);
+          addPart(0, 0.75, -0.25, 0.98, 0.42, 0.06, darkWoodMat);
+          addPart(0, 0.42, 0.28, 0.2, 0.04, 0.05, goldMat);
 
-          // ถาดลิ้นชักบนกลวง (4 ผนัง + ก้น)
           const trayGroup = new THREE.Group();
           trayGroup.position.set(0, 0.74, 0.03);
           const addTrayPart = (px, py, pz, pw, ph, pd) => {
             const m = new THREE.Mesh(new THREE.BoxGeometry(pw, ph, pd), woodMat); m.position.set(px, py, pz); trayGroup.add(m);
           };
-          addTrayPart(0, -0.14, 0, 0.92, 0.04, 0.48); // ก้นถาด
-          addTrayPart(0, 0, 0.23, 0.96, 0.32, 0.05); // หน้าบานลิ้นชัก
-          addTrayPart(-0.44, 0, 0, 0.04, 0.28, 0.48); // ข้างซ้าย
-          addTrayPart(0.44, 0, 0, 0.04, 0.28, 0.48); // ข้างขวา
-          addTrayPart(0, 0, -0.22, 0.92, 0.28, 0.04); // หลังถาด
+          addTrayPart(0, -0.14, 0, 0.92, 0.04, 0.48);
+          addTrayPart(0, 0, 0.23, 0.96, 0.32, 0.05);
+          addTrayPart(-0.44, 0, 0, 0.04, 0.28, 0.48);
+          addTrayPart(0.44, 0, 0, 0.04, 0.28, 0.48);
+          addTrayPart(0, 0, -0.22, 0.92, 0.28, 0.04);
           const handle = new THREE.Mesh(new THREE.BoxGeometry(0.20, 0.04, 0.06), goldMat); handle.position.set(0, 0, 0.27); trayGroup.add(handle);
 
           let keyMesh = null;
@@ -773,8 +867,7 @@
             keyMesh.add(ring, shaft, tooth);
             trayGroup.add(keyMesh);
           }
-          g.add(trayGroup);
-          root.add(g);
+          g.add(trayGroup); root.add(g);
 
           const colSize = (Math.abs(Math.sin(rotY)) > 0.5) ? { w: 0.65, d: 1.15 } : { w: 1.15, d: 0.65 };
           const box = { minX: x - colSize.w/2, maxX: x + colSize.w/2, minZ: z - colSize.d/2, maxZ: z + colSize.d/2 };
@@ -786,16 +879,13 @@
           });
         }
 
-        // ==================== โครงสร้างหลัก 2 ชั้น ====================
         addBox(0, -0.1, -14, 20.4, 0.2, 20.4, woodMat, 0, false);
-        addBox(6.75, 0.02, -20.25, 6.4, 0.04, 7.4, tileMat, 0, false); // กระเบื้องห้องน้ำ
+        addBox(6.75, 0.02, -20.25, 6.4, 0.04, 7.4, tileMat, 0, false);
 
-        // พรมเก่าในห้องรับแขกและโถงกลาง
         const rugMat = new THREE.MeshStandardMaterial({ map: getTex('rug'), roughness: 0.95 });
         addBox(-6.6, 0.015, -7.8, 3.6, 0.02, 4.2, rugMat, 0, false);
         addBox(0, 0.015, -8.0, 3.0, 0.02, 5.2, rugMat, 0, false);
 
-        // พื้นชั้น 2 (เว้นช่องบันไดหมุน)
         addBox(0, 3.5, -8, 20.2, 0.2, 8, woodMat, 0, false);
         addBox(0, 3.5, -20, 20.2, 0.2, 8, woodMat, 0, false);
         addBox(-6, 3.5, -14, 8, 0.2, 4, woodMat, 0, false);
@@ -804,20 +894,17 @@
         addBox(2, 4.05, -14, 0.14, 0.9, 4.0, darkWoodMat, 0, false);
         addBox(0, 4.05, -16, 4.0, 0.9, 0.14, darkWoodMat, 0, false);
 
-        // เพดาน + หลังคา + โคมระย้า
         addBox(0, 7.25, -14, 20.4, 0.2, 20.4, woodMat, 0, false);
         const rL = new THREE.Mesh(new THREE.BoxGeometry(12.2, 0.25, 21.5), darkWoodMat); rL.position.set(-5.3, 8.9, -14); rL.rotation.z = 0.42; root.add(rL);
         const rR = new THREE.Mesh(new THREE.BoxGeometry(12.2, 0.25, 21.5), darkWoodMat); rR.position.set(5.3, 8.9, -14); rR.rotation.z = -0.42; root.add(rR);
         addChandelier(0, 3.5, -8.5);
         addChandelier(0, 7.15, -14.0);
 
-        // ใยแมงมุมตามมุมโถง
         [[-3.3, 3.1, -4.2], [3.3, 3.1, -4.2], [-3.3, 6.7, -11.7]].forEach(([wx, wy, wz]) => {
           const web = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 1.1), webMat);
           web.position.set(wx, wy, wz); root.add(web);
         });
 
-        // ผนัง 2 ชั้น + หน้าต่างแตก
         [0, 3.6].forEach((by, idx) => {
           const fl = idx + 1;
           if (fl === 1) {
@@ -855,7 +942,6 @@
           });
         });
 
-        // บันไดหมุนกลางโถง
         const centerPole = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.35, 4.7, 16), darkWoodMat);
         centerPole.position.set(0, 2.35, -14); root.add(centerPole);
         for (let i = 0; i < 18; i++) {
@@ -868,7 +954,6 @@
           post.position.set(Math.cos(ang) * 1.82, stepY + 0.42, -14 + Math.sin(ang) * 1.82); root.add(post);
         }
 
-        // รูปครอบครัว & รูปคนโบราณ
         addPortrait(-2.4, 2.1, -23.85, 0, 'portrait_family', 1.25, 0.98);
         addPortrait(-3.38, 2.0, -5.8, Math.PI/2, 'portrait_elder', 0.82, 1.02);
         addPortrait(3.38, 2.0, -5.8, -Math.PI/2, 'portrait_woman', 0.82, 1.02);
@@ -876,60 +961,49 @@
         addPortrait(0, 5.7, -23.85, 0, 'portrait_elder', 1.0, 1.25);
         addPortrait(-9.85, 5.6, -7.8, Math.PI/2, 'portrait_woman', 0.85, 1.05);
 
-        // ==================== เฟอร์นิเจอร์สมจริง + ลิ้นชัก 9 ตู้ (กุญแจ 3 ดอก!) ====================
-
-        // [ชั้น 1 ห้องรับแขก] โซฟาเก่ามีหมอนอิง, โต๊ะกลาง, แจกัน, ทีวีจอแก้ว+เสาอากาศ, ลิ้นชัก 2 ตู้
+        // เฟอร์นิเจอร์ 8 ห้อง + ลิ้นชัก 9 ตู้ (กุญแจ 3 ดอก)
         addBox(-7.8, 0.24, -7.8, 1.05, 0.48, 2.6, fabricMat, 1, true);
         addBox(-8.22, 0.68, -7.8, 0.25, 0.62, 2.6, fabricMat, 0, false);
         addBox(-7.8, 0.45, -6.55, 1.05, 0.52, 0.24, fabricMat, 0, false);
         addBox(-7.8, 0.45, -9.05, 1.05, 0.52, 0.24, fabricMat, 0, false);
         const pillow = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.32, 0.14), new THREE.MeshStandardMaterial({ color: 0x826c48 }));
         pillow.position.set(-7.9, 0.58, -8.5); pillow.rotation.set(0.2, 0.4, -0.3); root.add(pillow);
-
         addBox(-6.0, 0.25, -7.8, 0.9, 0.5, 1.4, darkWoodMat, 1, true);
         addOldVase(-6.0, 0.5, -7.8);
 
-        // ทีวีจอแก้วเก่า + เสาอากาศหนวดกุ้ง + ปุ่มหมุน
         addBox(-4.6, 0.35, -5.0, 1.35, 0.7, 0.65, darkWoodMat, 1, true);
         addBox(-4.6, 1.02, -5.0, 0.9, 0.66, 0.52, new THREE.MeshStandardMaterial({ color: 0x3b2418 }), 0, false);
         const antL = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.55, 6), metalMat); antL.position.set(-4.75, 1.55, -5.0); antL.rotation.z = 0.45;
         const antR = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.55, 6), metalMat); antR.position.set(-4.45, 1.55, -5.0); antR.rotation.z = -0.45;
         root.add(antL, antR);
 
-        addDrawerUnit(-9.3, 0, -4.7, 0, 1, true);    // ลิ้นชัก #1 (กุญแจดอกที่ 1!)
+        addDrawerUnit(-9.3, 0, -4.7, 0, 1, true);     // กุญแจดอกที่ 1 (ห้องรับแขก)
         addDrawerUnit(-5.2, 0, -10.9, Math.PI, 1, false);
 
-        // [ชั้น 1 ห้องทานข้าว] โต๊ะกินข้าว + จานชาม + ขวด + เก้าอี้มีพนักซี่
         addBox(6.8, 0.74, -7.8, 2.4, 0.1, 1.4, woodMat, 1, true);
         [[-1, -0.55], [1, -0.55], [-1, 0.55], [1, 0.55]].forEach(([ox, oz]) => addBox(6.8+ox, 0.36, -7.8+oz, 0.1, 0.72, 0.1, darkWoodMat, 0, false));
         [[-0.6, -1.0, 0], [0.6, -1.0, 0], [-0.6, 1.0, Math.PI], [0.6, 1.0, Math.PI]].forEach(([ox, oz, ry]) => {
           addBox(6.8+ox, 0.24, -7.8+oz, 0.44, 0.48, 0.44, darkWoodMat, 0, false);
           addBox(6.8+ox, 0.72, -7.8+oz + (ry===0 ? -0.2 : 0.2), 0.44, 0.52, 0.06, darkWoodMat, 0, false);
-          // จานเซรามิกบนโต๊ะ
           const plate = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.1, 0.02, 12), ceramicMat);
           plate.position.set(6.8+ox, 0.80, -7.8 + (ry===0 ? -0.42 : 0.42)); root.add(plate);
         });
         addOldVase(6.8, 0.79, -7.8);
         addDrawerUnit(9.3, 0, -10.8, Math.PI, 1, false);
 
-        // [ชั้น 1 ห้องครัว] เคาน์เตอร์, เตาแก๊ส, หม้อ, ก๊อกน้ำโค้ง, มีดอีโต้แขวน, ตู้เย็นเก่า, ลิ้นชัก
         addBox(-6.8, 0.45, -23.3, 5.4, 0.9, 0.85, darkWoodMat, 1, true);
         addBox(-8.2, 0.94, -23.3, 0.9, 0.1, 0.65, metalMat, 0, false);
         const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.18, 0.25, 14), metalMat); pot.position.set(-8.2, 1.12, -23.3); root.add(pot);
         addBox(-5.4, 0.92, -23.3, 0.85, 0.08, 0.6, ceramicMat, 0, false);
-        // ก๊อกน้ำโค้ง
         const faucetCurve = new THREE.CatmullRomCurve3([new THREE.Vector3(-5.4, 0.96, -23.55), new THREE.Vector3(-5.4, 1.25, -23.55), new THREE.Vector3(-5.4, 1.22, -23.38)]);
         root.add(new THREE.Mesh(new THREE.TubeGeometry(faucetCurve, 10, 0.02, 8, false), metalMat));
-        // มีดอีโต้แขวนผนังครัว
         addBox(-7.0, 1.75, -23.82, 0.18, 0.38, 0.02, metalMat, 0, false);
         addBox(-7.0, 2.02, -23.82, 0.04, 0.18, 0.03, darkWoodMat, 0, false);
-        // ตู้เย็นเก่ามีขอบประตู
         addBox(-9.3, 1.0, -17.4, 0.9, 2.0, 0.9, new THREE.MeshStandardMaterial({ color: 0x6b736b, roughness: 0.65 }), 1, true);
         addBox(-8.82, 1.45, -17.4, 0.05, 0.5, 0.08, metalMat, 0, false);
-        addDrawerUnit(-4.2, 0, -17.2, 0, 1, true); // ลิ้นชัก #4 (กุญแจดอกที่ 2!)
+        addDrawerUnit(-4.2, 0, -17.2, 0, 1, true);      // กุญแจดอกที่ 2 (ห้องครัว)
         addDrawerUnit(-9.3, 0, -21.8, Math.PI/2, 1, false);
 
-        // [ชั้น 1 ห้องน้ำ] ชักโครกโค้ง, อ่างล้างหน้าทรงกลึง, กระจกร้าว, อ่างอาบน้ำมีน้ำขัง + ฝักบัว
         const toiletPts = [new THREE.Vector2(0.14, 0), new THREE.Vector2(0.18, 0.25), new THREE.Vector2(0.24, 0.42), new THREE.Vector2(0.21, 0.44)];
         const toiletBowl = new THREE.Mesh(new THREE.LatheGeometry(toiletPts, 16), ceramicMat); toiletBowl.position.set(9.1, 0, -22.8); root.add(toiletBowl);
         addBox(9.45, 0.68, -22.8, 0.24, 0.52, 0.44, ceramicMat, 0, false);
@@ -941,7 +1015,6 @@
         const mirror = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 1.05), new THREE.MeshStandardMaterial({ map: getTex('mirror_cracked'), metalness: 0.4, roughness: 0.2 }));
         mirror.position.set(6.5, 1.65, -23.85); root.add(mirror);
 
-        // อ่างอาบน้ำมีน้ำขัง + ฝักบัว
         addBox(8.8, 0.35, -17.6, 1.9, 0.7, 0.12, ceramicMat, 0, false);
         addBox(8.8, 0.35, -18.5, 1.9, 0.7, 0.12, ceramicMat, 0, false);
         addBox(7.9, 0.35, -18.05, 0.12, 0.7, 0.9, ceramicMat, 0, false);
@@ -952,34 +1025,29 @@
         root.add(new THREE.Mesh(new THREE.TubeGeometry(shPipe, 10, 0.02, 8, false), metalMat));
         addDrawerUnit(4.3, 0, -17.2, 0, 1, false);
 
-        // [ชั้น 2 ห้องนอนใหญ่] เตียงสี่เสา + ผ้าปู, ตู้เสื้อผ้า, แจกัน, ลิ้นชัก
         addBox(-7.4, 0.35 + 3.6, -6.2, 2.4, 0.7, 1.9, darkWoodMat, 2, true);
         addBox(-7.4, 0.72 + 3.6, -6.2, 2.2, 0.14, 1.7, fabricMat, 0, false);
         addBox(-9.3, 1.1 + 3.6, -10.5, 0.9, 2.2, 1.4, darkWoodMat, 2, true);
         addDrawerUnit(-4.6, 3.6, -10.8, Math.PI, 2, false);
         addOldVase(-4.6, 4.6, -10.8);
 
-        // [ชั้น 2 ห้องทำงาน/หนังสือ] โต๊ะทำงาน, ชั้นหนังสือ, แจกัน, ลิ้นชัก
         addBox(6.8, 0.4 + 3.6, -6.2, 1.8, 0.8, 0.9, darkWoodMat, 2, true);
         addOldVase(7.3, 4.4, -6.2);
         addBox(9.3, 1.1 + 3.6, -7.8, 0.6, 2.2, 2.4, darkWoodMat, 2, true);
         addDrawerUnit(5.0, 3.6, -10.8, Math.PI, 2, false);
 
-        // [ชั้น 2 ห้องเก็บของเก่า]
         addBox(-7.5, 0.35 + 3.6, -21.5, 1.8, 0.7, 1.2, darkWoodMat, 2, true);
         addBox(-9.1, 0.5 + 3.6, -18.0, 1.1, 1.0, 1.1, woodMat, 2, true);
         addDrawerUnit(-4.6, 3.6, -17.2, 0, 2, false);
 
-        // [ชั้น 2 ห้องพระต้องคำสาป] โต๊ะหมู่บูชา + แจกัน + ลิ้นชัก (กุญแจดอกที่ 3!)
         addBox(6.8, 0.55 + 3.6, -22.8, 2.2, 1.1, 1.0, darkWoodMat, 2, true);
         addOldVase(6.1, 4.7, -22.8); addOldVase(7.5, 4.7, -22.8);
-        addDrawerUnit(9.3, 3.6, -18.2, -Math.PI/2, 2, true); // ลิ้นชัก #9 (กุญแจดอกที่ 3!)
+        addDrawerUnit(9.3, 3.6, -18.2, -Math.PI/2, 2, true); // กุญแจดอกที่ 3 (ห้องพระชั้น 2)
 
         this.el.setObject3D('mansion-mesh', root);
       }
     });
 
-    // จอทีวีภาพซ่าขยับตลอดเวลา
     AFRAME.registerComponent('tv-static-anim', {
       init: function () {
         this.canvas = document.createElement('canvas');
@@ -987,10 +1055,7 @@
         this.ctx = this.canvas.getContext('2d');
         this.tex = new THREE.CanvasTexture(this.canvas);
         this.lastDraw = 0;
-        const mesh = new THREE.Mesh(
-          new THREE.PlaneGeometry(0.64, 0.48),
-          new THREE.MeshBasicMaterial({ map: this.tex })
-        );
+        const mesh = new THREE.Mesh(new THREE.PlaneGeometry(0.64, 0.48), new THREE.MeshBasicMaterial({ map: this.tex }));
         this.el.setObject3D('mesh', mesh);
       },
       tick: function (time) {
@@ -1006,11 +1071,12 @@
       }
     });
 
-    // ==================== 5. ระบบเดิน + บันไดหมุน 360° + เปิดลิ้นชัก ====================
+    // ==================== 5. ระบบเดิน + จอยมือถือ + แว่น VR + บันไดหมุน 360° ====================
     AFRAME.registerComponent('player-controller', {
-      schema: { walkSpeed: { type: 'number', default: 3.7 }, sprintSpeed: { type: 'number', default: 6.0 } },
+      schema: { walkSpeed: { type: 'number', default: 3.7 }, sprintSpeed: { type: 'number', default: 6.1 } },
       init: function () {
-        this.keys = {}; this.vrAxis = { x: 0, y: 0 }; this.vrSprint = false;
+        this.keys = {}; this.vrAxis = { x: 0, y: 0 }; this.mobileAxis = { x: 0, y: 0 };
+        this.vrSprint = false; this.mobileSprint = false;
         this.quat = new THREE.Quaternion(); this.forward = new THREE.Vector3(); this.right = new THREE.Vector3();
         this.cameraEl = null;
         this.onStairs = false; this.stairProgress = 0; this.prevAngle = Math.PI / 2;
@@ -1022,13 +1088,19 @@
         });
         window.addEventListener('keyup', (e) => { this.keys[e.code] = false; });
 
-        window.addEventListener('pointerdown', (e) => { this.pointerDownPos = { x: e.clientX, y: e.clientY }; });
+        window.addEventListener('pointerdown', (e) => {
+          if (e.target.closest('#mobile-controls, #top-controls, .screen-overlay')) return;
+          this.pointerDownPos = { x: e.clientX, y: e.clientY };
+        });
         window.addEventListener('pointerup', (e) => {
           if (!window.GameState.started || window.GameState.ended) return;
+          if (e.target.closest('#mobile-controls, #top-controls, .screen-overlay')) return;
           if (Math.hypot(e.clientX - this.pointerDownPos.x, e.clientY - this.pointerDownPos.y) < 6) {
             this.tryInteract();
           }
         });
+
+        this.setupMobileJoystick();
 
         this.el.sceneEl.addEventListener('loaded', () => {
           this.cameraEl = document.querySelector('#player-camera');
@@ -1043,6 +1115,60 @@
             rh.addEventListener('gripdown', () => this.tryInteract());
           }
         });
+      },
+      setupMobileJoystick() {
+        const joyBase = document.querySelector('#joy-base');
+        const joyKnob = document.querySelector('#joy-knob');
+        const btnSprint = document.querySelector('#btn-mobile-sprint');
+        const btnOpen = document.querySelector('#btn-mobile-interact');
+        if (!joyBase || !joyKnob) return;
+
+        let activeId = null;
+        const maxR = 40;
+        const updateStick = (clientX, clientY) => {
+          const rect = joyBase.getBoundingClientRect();
+          const cx = rect.left + rect.width / 2, cy = rect.top + rect.height / 2;
+          let dx = clientX - cx, dy = clientY - cy;
+          const dist = Math.hypot(dx, dy);
+          if (dist > maxR) { dx = (dx / dist) * maxR; dy = (dy / dist) * maxR; }
+          joyKnob.style.transform = `translate(${dx}px, ${dy}px)`;
+          this.mobileAxis.x = dx / maxR;
+          this.mobileAxis.y = dy / maxR;
+        };
+        const resetStick = () => {
+          activeId = null;
+          joyKnob.style.transform = 'translate(0px, 0px)';
+          this.mobileAxis = { x: 0, y: 0 };
+        };
+
+        joyBase.addEventListener('touchstart', (e) => {
+          e.preventDefault(); e.stopPropagation();
+          const t = e.changedTouches[0]; activeId = t.identifier;
+          updateStick(t.clientX, t.clientY);
+        }, { passive: false });
+        joyBase.addEventListener('touchmove', (e) => {
+          e.preventDefault(); e.stopPropagation();
+          for (const t of e.changedTouches) if (t.identifier === activeId) updateStick(t.clientX, t.clientY);
+        }, { passive: false });
+        joyBase.addEventListener('touchend', (e) => { e.stopPropagation(); resetStick(); });
+        joyBase.addEventListener('touchcancel', (e) => { e.stopPropagation(); resetStick(); });
+
+        // รองรับการลากบนจอยจำลองด้วยเมาส์เวลาเทสบน PC
+        let mouseDown = false;
+        joyBase.addEventListener('mousedown', (e) => { e.stopPropagation(); mouseDown = true; updateStick(e.clientX, e.clientY); });
+        window.addEventListener('mousemove', (e) => { if (mouseDown) updateStick(e.clientX, e.clientY); });
+        window.addEventListener('mouseup', () => { if (mouseDown) { mouseDown = false; resetStick(); } });
+
+        if (btnSprint) {
+          btnSprint.addEventListener('touchstart', (e) => { e.preventDefault(); e.stopPropagation(); this.mobileSprint = true; }, { passive: false });
+          btnSprint.addEventListener('touchend', (e) => { e.stopPropagation(); this.mobileSprint = false; });
+          btnSprint.addEventListener('mousedown', (e) => { e.stopPropagation(); this.mobileSprint = true; });
+          window.addEventListener('mouseup', () => { this.mobileSprint = false; });
+        }
+        if (btnOpen) {
+          btnOpen.addEventListener('touchstart', (e) => { e.preventDefault(); e.stopPropagation(); this.tryInteract(); }, { passive: false });
+          btnOpen.addEventListener('click', (e) => { e.stopPropagation(); this.tryInteract(); });
+        }
       },
       getTargetedDrawer() {
         const pos = this.el.object3D.position;
@@ -1079,12 +1205,14 @@
         if (this.keys['KeyD'] || this.keys['ArrowRight']) moveX += 1;
         if (Math.abs(this.vrAxis.x) > 0.15) moveX += this.vrAxis.x;
         if (Math.abs(this.vrAxis.y) > 0.15) moveZ -= this.vrAxis.y;
+        if (Math.abs(this.mobileAxis.x) > 0.12) moveX += this.mobileAxis.x;
+        if (Math.abs(this.mobileAxis.y) > 0.12) moveZ -= this.mobileAxis.y;
 
         const pos = this.el.object3D.position;
         const inSafeZone = Math.hypot(pos.x, pos.z - (-22.0)) < 2.6 && pos.y < 1.5;
 
         const isMoving = moveX !== 0 || moveZ !== 0;
-        const wantSprint = (this.keys['ShiftLeft'] || this.keys['ShiftRight'] || this.vrSprint) && isMoving;
+        const wantSprint = (this.keys['ShiftLeft'] || this.keys['ShiftRight'] || this.vrSprint || this.mobileSprint) && isMoving;
         if (wantSprint && window.GameState.stamina > 0) {
           window.GameState.stamina = Math.max(0, window.GameState.stamina - 30 * dt);
         } else {
@@ -1127,8 +1255,9 @@
             this.onStairs = true;
             this.stairProgress = pos.y >= 1.8 ? 0.98 : 0.02;
             this.prevAngle = angle;
-          } else if (pos.y < 1.8 && sDist < 0.65) {
-            const push = 0.65 / Math.max(0.01, sDist);
+          } else if (pos.y < 1.8 && sDist < 2.05) {
+            // กันเดินทะลุใต้บันไดหมุนจากด้านข้าง/ด้านหลังบนชั้น 1
+            const push = 2.05 / Math.max(0.01, sDist);
             pos.x = sx * push; pos.z = -14.0 + sz * push;
           }
         } else {
@@ -1156,17 +1285,23 @@
         const promptEl = document.querySelector('#interact-prompt');
         const vrPrompt = document.querySelector('#vr-prompt');
         if (nearDrawer) {
-          promptEl.textContent = '[E] หรือ คลิก เพื่อเปิดลิ้นชัก';
+          promptEl.textContent = '[E] / คลิก / ปุ่ม "เปิดลิ้นชัก"';
           promptEl.classList.remove('hidden');
           if (vrPrompt) vrPrompt.setAttribute('value', 'TRIGGER: OPEN DRAWER');
         } else {
-          if (promptEl.textContent === '[E] หรือ คลิก เพื่อเปิดลิ้นชัก') promptEl.classList.add('hidden');
+          if (promptEl.textContent === '[E] / คลิก / ปุ่ม "เปิดลิ้นชัก"') promptEl.classList.add('hidden');
           if (vrPrompt) vrPrompt.setAttribute('value', '');
         }
       }
     });
 
-    // ==================== 6. ตัวจัดการเกม ====================
+    // ==================== 6. ตัวจัดการเกม (จับเวลา + ความยากไต่ระดับ + Vignette + AI ผี) ====================
+    function formatTime(sec) {
+      const m = Math.floor(sec / 60).toString().padStart(2, '0');
+      const s = Math.floor(sec % 60).toString().padStart(2, '0');
+      return `${m}:${s}`;
+    }
+
     AFRAME.registerComponent('game-manager', {
       init: function () {
         this.camForward = new THREE.Vector3();
@@ -1177,6 +1312,12 @@
       tick: function (time, delta) {
         if (!window.GameState.started || window.GameState.ended) return;
         const dt = Math.min(delta, 50) / 1000;
+
+        // อัปเดตเวลาเล่น
+        window.GameState.elapsedTime += dt;
+        const timeStr = formatTime(window.GameState.elapsedTime);
+        document.querySelector('#hud-timer').textContent = `เวลา: ${timeStr}`;
+
         const rig = document.querySelector('#rig'), cam = document.querySelector('#player-camera');
         const flashlight = document.querySelector('#flashlight');
         if (!rig || !cam) return;
@@ -1184,6 +1325,9 @@
         const pPos = rig.object3D.position;
         const inSafeZone = Math.hypot(pPos.x, pPos.z - (-22.0)) < 2.6 && pPos.y < 1.5;
         document.querySelector('#safe-badge').style.display = inSafeZone ? 'block' : 'none';
+
+        const cKeys = window.GameState.keysCollected, tKeys = window.GameState.totalKeys;
+        document.querySelector('#vr-hud').setAttribute('value', `KEYS: ${cKeys}/${tKeys} | ${timeStr}`);
 
         for (const d of INTERACTIVE_DRAWERS) {
           if (d.isOpen && d.trayGroup.position.z < 0.45) {
@@ -1199,13 +1343,12 @@
               HorrorAudio.playKeyPickup();
 
               const c = window.GameState.keysCollected, t = window.GameState.totalKeys;
-              document.querySelector('#vr-hud').setAttribute('value', `KEYS: ${c} / ${t}`);
               document.querySelector('#hud-keys').textContent = `กุญแจ: ${c} / ${t} ดอก`;
 
               const promptEl = document.querySelector('#interact-prompt');
-              promptEl.textContent = `พบกุญแจ!! (${c}/${t})`;
+              promptEl.textContent = c >= t ? 'เก็บกุญแจครบแล้ว!! รีบวิ่งหนีออกประตูหน้าบ้าน (ผีคลุ้มคลั่งแล้ว!)' : `พบกุญแจ!! (${c}/${t}) ผีเริ่มเร็วขึ้น!`;
               promptEl.classList.remove('hidden');
-              setTimeout(() => promptEl.classList.add('hidden'), 1800);
+              setTimeout(() => promptEl.classList.add('hidden'), 2600);
 
               const gateLabel = document.querySelector('#gate-label');
               const gateBarrier = document.querySelector('#gate-barrier');
@@ -1224,6 +1367,8 @@
           this.triggerEnd(true, ''); return;
         }
 
+        // ความเร็วผีเพิ่มขึ้นตามจำนวนกุญแจ (ความยากไต่ระดับ)
+        const speedMult = 1 + window.GameState.keysCollected * 0.16;
         let minGhostDist = 99;
         const safePos = new THREE.Vector3(0, 0, -22.0);
 
@@ -1233,14 +1378,14 @@
           const dist = pPos.distanceTo(kPos);
           if (!inSafeZone) minGhostDist = Math.min(minGhostDist, dist);
 
-          if (!inSafeZone && dist < 11.5 && pPos.y < 2.2) {
+          if (!inSafeZone && dist < 12.0 && pPos.y < 2.2) {
             const dir = new THREE.Vector3().subVectors(pPos, kPos);
             dir.y = (pPos.y + 1.55) - kPos.y; dir.normalize();
-            const next = kPos.clone().addScaledVector(dir, 2.5 * dt);
+            const next = kPos.clone().addScaledVector(dir, 2.55 * speedMult * dt);
             if (Math.hypot(next.x - safePos.x, next.z - safePos.z) > 3.1) kPos.copy(next);
             krasue.object3D.lookAt(pPos.x, pPos.y + 1.55, pPos.z);
           } else {
-            this.krasueAngle += dt * 0.48;
+            this.krasueAngle += dt * 0.5 * speedMult;
             const tx = Math.cos(this.krasueAngle) * 7.2, tz = -11.5 + Math.sin(this.krasueAngle * 1.4) * 7.5;
             kPos.x += (tx - kPos.x) * dt * 1.1; kPos.z += (tz - kPos.z) * dt * 1.1;
             kPos.y = 1.65 + Math.sin(time * 0.004) * 0.25;
@@ -1260,9 +1405,9 @@
           this.toGhost.set(nPos.x - pPos.x, (nPos.y + 1.4) - (pPos.y + 1.6), nPos.z - pPos.z).normalize();
           const lookingAtHer = this.camForward.dot(this.toGhost) > 0.72 && dist < 15;
 
-          if (!lookingAtHer && pPos.y >= 2.2 && dist < 17) {
+          if (!lookingAtHer && pPos.y >= 2.2 && dist < 18) {
             const dir = new THREE.Vector3(pPos.x - nPos.x, 0, pPos.z - nPos.z).normalize();
-            nPos.addScaledVector(dir, 2.75 * dt);
+            nPos.addScaledVector(dir, 2.8 * speedMult * dt);
             nPos.y = 3.65 + Math.sin(time * 0.005) * 0.08;
             nangram.object3D.lookAt(pPos.x, nPos.y, pPos.z);
             if (dist < 10) HorrorAudio.playGhostCue('nangram');
@@ -1279,38 +1424,44 @@
           if (!inSafeZone) minGhostDist = Math.min(minGhostDist, dist2D);
 
           const playerOutside = pPos.x < -10.2 || pPos.x > 10.2 || pPos.z > -3.8 || pPos.z < -24.2;
-          if (playerOutside && dist2D < 18 && pPos.y < 1.5) {
+          if (playerOutside && dist2D < 19 && pPos.y < 1.5) {
             const dir = new THREE.Vector3(pPos.x - prPos.x, 0, pPos.z - prPos.z).normalize();
-            const next = prPos.clone().addScaledVector(dir, 2.4 * dt);
+            const next = prPos.clone().addScaledVector(dir, 2.45 * speedMult * dt);
             if (next.x < -10.8 || next.x > 10.8 || next.z > -3.0 || next.z < -25.0) prPos.copy(next);
             pret.object3D.lookAt(pPos.x, 0, pPos.z);
             if (dist2D < 14) HorrorAudio.playGhostCue('pret');
           } else {
-            this.pretAngle += dt * 0.25;
+            this.pretAngle += dt * 0.25 * speedMult;
             const tx = Math.sin(this.pretAngle) * 13.5, tz = -14.0 + Math.cos(this.pretAngle) * 13.0;
             prPos.x += (tx - prPos.x) * dt * 0.7; prPos.z += (tz - prPos.z) * dt * 0.7;
             pret.object3D.lookAt(tx, 0, tz);
           }
-          if (playerOutside && dist2D < 1.55 && pPos.y < 1.5) { this.triggerEnd(false, 'คุณโดน "ผีเปรต" คว้าตัวจากหน้าต่าง!'); return; }
+          if (playerOutside && dist2D < 1.55 && pPos.y < 1.5) { this.triggerEnd(false, 'คุณโดน "ผีเปรต" คว้าตัวจากความมืด!'); return; }
         }
 
         const warnEl = document.querySelector('#warning-text');
+        const vigEl = document.querySelector('#danger-vignette');
         if (!inSafeZone && minGhostDist < 8.5) {
           const intensity = 1 - minGhostDist / 8.5;
           HorrorAudio.playHeartbeat(intensity);
+          if (vigEl) vigEl.style.opacity = Math.min(0.95, intensity * (0.65 + 0.35 * Math.sin(time * 0.012)));
           if (flashlight) flashlight.setAttribute('light', 'intensity', Math.random() > (0.25 + intensity * 0.35) ? (5.5 - intensity * 2.2) : 0.6);
           if (warnEl) warnEl.textContent = minGhostDist < 4.5 ? 'อันตราย!! ผีอยู่ใกล้มาก!' : 'รู้สึกถึงความเย็นยะเยือก...';
         } else {
+          if (vigEl) vigEl.style.opacity = 0;
           if (flashlight) flashlight.setAttribute('light', 'intensity', 5.5);
           if (warnEl) warnEl.textContent = '';
         }
       },
       triggerEnd(won, reason) {
         window.GameState.ended = true;
-        if (won) document.querySelector('#win-screen').classList.remove('hidden');
-        else {
+        const timeStr = formatTime(window.GameState.elapsedTime);
+        if (won) {
+          document.querySelector('#win-time').textContent = `เวลาที่ใช้หนีรอด: ${timeStr}`;
+          document.querySelector('#win-screen').classList.remove('hidden');
+        } else {
           HorrorAudio.playJumpscare();
-          document.querySelector('#gameover-reason').textContent = reason;
+          document.querySelector('#gameover-reason').textContent = `${reason} (เอาชีวิตรอดได้ ${timeStr})`;
           document.querySelector('#gameover-screen').classList.remove('hidden');
         }
       }
@@ -1321,17 +1472,31 @@
       document.querySelector('#start-screen').classList.add('hidden');
       window.GameState.started = true;
     }
+
+    function toggleMobileControls() {
+      const mc = document.querySelector('#mobile-controls');
+      if (mc) mc.classList.toggle('hidden');
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      const isTouch = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0);
+      if (isTouch) document.querySelector('#mobile-controls').classList.remove('hidden');
+    });
   </script>
 </head>
 <body>
+  <div id="danger-vignette"></div>
+
   <div id="start-screen" class="screen-overlay">
     <h1>คฤหาสน์ผีสิง 2 ชั้น VR</h1>
     <p>
       คฤหาสน์เก่าแก่รกร้าง 2 ชั้น (8 ห้อง + โถงบันไดหมุน) เต็มไปด้วยความมืดและวิญญาณอาฆาต<br />
-      จงสำรวจ <strong>เปิดลิ้นชักตามห้องต่างๆ</strong> เพื่อตามหา <strong>กุญแจ 3 ดอก</strong> และหนีออกทางประตูรั้ว!<br /><br />
-      <strong>พื้นที่ปลอดภัย (Safe Zone):</strong> สุดโถงกลางชั้น 1 มี <em>ดวงไฟศักดิ์สิทธิ์ติดตลอดเวลา</em> ผีทุกตนเข้าใกล้ไม่ได้!<br />
-      <strong>บังคับ (PC):</strong> W A S D เดิน | กดค้าง Shift วิ่ง | กด <strong>E หรือ คลิก</strong> เปิดลิ้นชัก | ลากเมาส์หันมอง<br />
-      <strong>บังคับ (VR):</strong> ก้านโยกซ้ายเดิน | ไกปืนขวาวิ่ง | ไกปืนซ้ายเปิดลิ้นชัก
+      จงสำรวจ <strong>เปิดลิ้นชักตามห้องต่างๆ</strong> เพื่อตามหา <strong>กุญแจ 3 ดอก</strong> และหนีออกทางประตูรั้ว!<br />
+      ยิ่งเก็บกุญแจได้มาก <strong>ผีจะยิ่งโกรธแค้นและไล่เร็วขึ้น!</strong><br /><br />
+      <strong>พื้นที่ปลอดภัย (Safe Zone):</strong> สุดโถงกลางชั้น 1 มี <em>ดวงไฟศักดิ์สิทธิ์ติดตลอดเวลา</em> ผีเข้าใกล้ไม่ได้<br />
+      <strong>PC:</strong> W A S D เดิน | Shift วิ่ง | <strong>E / คลิก</strong> เปิดลิ้นชัก | ลากเมาส์หันมอง<br />
+      <strong>มือถือ:</strong> ใช้จอยซ้ายเดิน | ปุ่มขวากดวิ่ง/เปิดลิ้นชัก | ปัดจอหันมอง<br />
+      <strong>VR:</strong> ก้านโยกซ้ายเดิน | ไกปืนขวาวิ่ง | ไกปืนซ้ายเปิดลิ้นชัก
     </p>
     <button class="btn" onclick="startGame()">เข้าสู่คฤหาสน์</button>
   </div>
@@ -1345,33 +1510,47 @@
   <div id="win-screen" class="screen-overlay hidden" style="background: radial-gradient(circle, rgba(10,40,18,0.94), rgba(5,10,6,0.98));">
     <h1 style="color: #44ff66; text-shadow: 0 0 18px rgba(50,255,80,0.6);">หนีรอดสำเร็จ!</h1>
     <p>คุณค้นหากุญแจจากลิ้นชักครบ 3 ดอก และหนีออกจากคฤหาสน์ต้องคำสาปได้สำเร็จ!</p>
+    <p id="win-time" style="color: #ffd700; font-size: 1.2rem; font-weight: bold;"></p>
     <button class="btn" style="background:#1c7a32; border-color:#44ff66;" onclick="location.reload()">เล่นอีกครั้ง</button>
   </div>
 
   <div id="hud-overlay">
-    <div id="hud-keys" style="font-weight:bold; color:#ffd700;">กุญแจ: 0 / 3 ดอก</div>
+    <div style="display:flex; justify-content:space-between; gap:12px;">
+      <span id="hud-keys" style="font-weight:bold; color:#ffd700;">กุญแจ: 0 / 3 ดอก</span>
+      <span id="hud-timer" style="color:#d6e4ff; font-weight:bold;">เวลา: 00:00</span>
+    </div>
     <div style="font-size:12px; margin-top:4px;">แรงวิ่ง (Shift):</div>
     <div class="bar-bg"><div id="stamina-bar"></div></div>
     <div id="safe-badge">อยู่ใน Safe Zone (ผีเข้าไม่ได้)</div>
     <div id="warning-text"></div>
   </div>
+
+  <div id="top-controls">
+    <button id="audio-btn" class="mini-btn" onclick="HorrorAudio.toggleMute()">🔊 เสียง: เปิด</button>
+    <button class="mini-btn" onclick="toggleMobileControls()">🕹️ จอยมือถือ</button>
+  </div>
+
   <div id="interact-prompt" class="hidden"></div>
 
-  <!-- ปรับความสว่าง + หมอกบางลงให้เห็นสภาพแวดล้อมชัดเจนขึ้น -->
+  <!-- จอยควบคุมบนมือถือ -->
+  <div id="mobile-controls" class="hidden">
+    <div id="joy-base"><div id="joy-knob"></div></div>
+    <div id="mobile-actions">
+      <button id="btn-mobile-interact" class="mob-btn">เปิดลิ้นชัก</button>
+      <button id="btn-mobile-sprint" class="mob-btn">วิ่ง</button>
+    </div>
+  </div>
+
   <a-scene fog="type: exponential; color: #0b101a; density: 0.042" renderer="antialias: true; colorManagement: true" game-manager>
     <a-sky color="#060b14"></a-sky>
     <a-entity light="type: ambient; color: #526482; intensity: 0.62"></a-entity>
     <a-entity light="type: directional; color: #9db9e8; intensity: 0.65" position="-10 18 12"></a-entity>
 
     <a-plane rotation="-90 0 0" width="90" height="90" proc-mat="type: ground; rx: 14; ry: 14" material="roughness: 0.95"></a-plane>
-
     <a-entity id="mansion" mansion-builder></a-entity>
 
-    <!-- จอทีวีภาพซ่ากระพริบในห้องรับแขก -->
     <a-entity position="-4.6 1.02 -5.27" rotation="0 180 0" tv-static-anim></a-entity>
     <a-entity light="type: point; color: #b8d0e8; intensity: 0.75; distance: 8" position="-4.8 1.2 -6.2"></a-entity>
-
-    <!-- ไฟโถงกลางชั้น 1 & ชั้น 2 + ไฟห้องน้ำ + ไฟห้องทานข้าว -->
     <a-entity light="type: point; color: #ffe6b8; intensity: 0.95; distance: 13" position="0 2.75 -8.5"></a-entity>
     <a-entity light="type: point; color: #ffe6b8; intensity: 0.95; distance: 14" position="0 6.4 -14.0"></a-entity>
     <a-entity light="type: point; color: #b5e6ff; intensity: 0.75; distance: 8" position="7.2 3.2 -20.5"></a-entity>
@@ -1380,7 +1559,6 @@
     <a-entity light="type: point; color: #ffd9a0; intensity: 0.65; distance: 9" position="-6.5 6.6 -8.0"></a-entity>
     <a-entity light="type: point; color: #ffd9a0; intensity: 0.65; distance: 9" position="6.5 6.6 -8.0"></a-entity>
 
-    <!-- Safe Zone: ไฟศักดิ์สิทธิ์ติดตลอดเวลา -->
     <a-entity id="safe-zone" position="0 0 -22.0">
       <a-sphere position="0 3.3 0" radius="0.13" material="color: #fff6cc; emissive: #ffdd66; emissiveIntensity: 2.2"></a-sphere>
       <a-entity light="type: point; color: #ffdf88; intensity: 2.6; distance: 8.5"></a-entity>
@@ -1392,7 +1570,6 @@
     <a-entity light="type: point; color: #ff3300; intensity: 1.25; distance: 7.5" position="6.8 5.2 -22.5"
               animation="property: light.intensity; from: 0.75; to: 1.5; dir: alternate; loop: true; dur: 400"></a-entity>
 
-    <!-- ต้นกล้วยสมจริงรอบบ้าน -->
     <a-entity id="banana-grove">
       <a-entity position="-13 0 -6">
         <a-cylinder position="0 1.8 0" radius="0.2" height="3.6" color="#2e3d1e"></a-cylinder>
@@ -1417,7 +1594,6 @@
       </a-entity>
     </a-entity>
 
-    <!-- รั้ว + ประตูทางออก -->
     <a-entity id="exit-fence">
       <a-box position="-10.2 1.2 12" width="17.5" height="2.4" depth="0.25" proc-mat="type: wood; rx: 8; ry: 2"></a-box>
       <a-box position="10.2 1.2 12" width="17.5" height="2.4" depth="0.25" proc-mat="type: wood; rx: 8; ry: 2"></a-box>
@@ -1432,7 +1608,6 @@
               align="center" color="#ff5555" width="6.5"></a-text>
     </a-entity>
 
-    <!-- ผีไทยสมจริง 3 ตน -->
     <a-entity id="ghost-krasue" position="0 1.65 -9.0" krasue-mesh>
       <a-entity light="type: point; color: #38ff60; intensity: 1.6; distance: 7" position="0 -0.5 0.2"
                 animation="property: light.intensity; from: 0.45; to: 1.9; dir: alternate; loop: true; dur: 280"></a-entity>
@@ -1446,7 +1621,6 @@
       <a-entity light="type: point; color: #ff2222; intensity: 1.3; distance: 8.5" position="0 6.7 0.8"></a-entity>
     </a-entity>
 
-    <!-- ผู้เล่น + ไฟฉายสว่างคมชัด + VR -->
     <a-entity id="rig" position="0 0 3.5" player-controller>
       <a-camera id="player-camera" position="0 1.6 0" look-controls>
         <a-entity id="flashlight"
@@ -1455,7 +1629,7 @@
           <a-cone position="0 0 -4.2" rotation="-90 0 0" radius-bottom="2.6" radius-top="0.06" height="8.4"
                   material="color: #fff6dc; opacity: 0.025; transparent: true; depthWrite: false"></a-cone>
         </a-entity>
-        <a-text id="vr-hud" value="KEYS: 0 / 3" position="-0.55 0.38 -1" color="#ffd700" width="1.2"></a-text>
+        <a-text id="vr-hud" value="KEYS: 0/3 | 00:00" position="-0.55 0.38 -1" color="#ffd700" width="1.2"></a-text>
         <a-text id="vr-prompt" value="" position="0 -0.32 -1" align="center" color="#ffdd55" width="1.2"></a-text>
       </a-camera>
       <a-entity id="left-hand" laser-controls="hand: left"></a-entity>
